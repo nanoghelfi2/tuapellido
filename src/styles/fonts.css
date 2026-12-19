@@ -1,0 +1,36 @@
+/* Configuración tipográfica base — docs/design-system.md */
+@layer base {
+  body {
+    font-family: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui,
+      -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    line-height: 1.5;
+  }
+
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular,
+      Menlo, Monaco, Consolas, monospace;
+  }
+}
+
+.heading-hero {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: var(--text-primary);
+}
+
+.heading-card {
+  font-size: clamp(1.125rem, 1.5vw, 1.25rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.text-tabular {
+  font-variant-numeric: tabular-nums;
+}

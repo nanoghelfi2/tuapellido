@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tuapellido.fun — Demo SVG de Órbita de Asteroides</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #050814;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.08) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+
+    /* Estilo personalizado para sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.2);
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #22d3ee;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.7);
+      cursor: pointer;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .preset-btn.active {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(168, 85, 247, 0.2));
+      border-color: rgba(34, 211, 238, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.18);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Contenedor principal -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+    <!-- Barra superior estilo marca -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950 font-extrabold text-lg shadow-lg shadow-cyan-500/20">
+          t
+        </span>
+        <div>
+          <p class="text-sm font-bold tracking-tight text-white">tuapellido<span class="text-cyan-400">.fun</span></p>
+          <p class="text-xs text-slate-400">Prototipo de módulo · Espacio y Asteroides</p>
+        </div>
+      </div>
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-800 text-xs text-slate-300">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        SVG matemático en vivo (0 imágenes externas)
+      </div>
+    </header>
+
+    <!-- Tarjeta Principal de 2 Columnas -->
+    <main class="glass-card rounded-3xl p-4 sm:p-6 lg:p-8 shadow-2xl shadow-black/60">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- COLUMNA IZQUIERDA: Diagrama SVG del Sistema Solar -->
+        <section class="lg:col-span-7 flex flex-col gap-4">
+          <div class="relative rounded-2xl bg-[#040711] border border-slate-800/80 overflow-hidden shadow-inner">
+            <!-- Etiqueta superior flotante -->
+            <div class="absolute top-3 left-3 z-10 flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-950/75 border border-slate-800/80 text-[11px] font-medium text-slate-300 backdrop-blur-sm">
+              <span>Sistema Solar · Vista cenital</span>
+            </div>
+
+            <!-- Contador de años simulados -->
+            <div class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-lg bg-slate-950/75 border border-slate-800/80 text-[11px] font-mono text-cyan-300 backdrop-blur-sm">
+              Tiempo: <span id="simYears">0.0</span> años
+            </div>
+
+            <!-- SVG Dinámico -->
+            <svg
+              id="solarSvg"
+              viewBox="-300 -300 600 600"
+              class="w-full h-auto aspect-square block select-none"
+              role="img"
+              aria-label="Diagrama animado de la órbita del asteroide en el Sistema Solar"
+            >
+              <defs>
+                <!-- Brillo del Sol -->
+                <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fffbeb" stop-opacity="1" />
+                  <stop offset="28%" stop-color="#fde047" stop-opacity="0.95" />
+                  <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.45" />
+                  <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+                </radialGradient>
+
+                <!-- Glow neón para la órbita del asteroide -->
+                <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="3.5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+
+                <!-- Glow intenso para el punto del asteroide -->
+                <filter id="dotGlow" x="-100%" y="-100%" width="300%" height="300%">
+                  <feGaussianBlur stdDeviation="4" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+
+                <!-- Gradiente para la órbita del asteroide -->
+                <linearGradient id="asteroidOrbitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#22d3ee" />
+                  <stop offset="50%" stop-color="#818cf8" />
+                  <stop offset="100%" stop-color="#c084fc" />
+                </linearGradient>
+              </defs>
+
+              <!-- Capa 1: Estrellas de fondo (generadas por JS) -->
+              <g id="starsLayer"></g>
+
+              <!-- Capa 2: Cinturón de Asteroides (entre 2.2 y 3.2 UA) -->
+              <circle
+                cx="0" cy="0" r="129.6"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.06)"
+                stroke-width="48"
+              />
+              <circle
+                cx="0" cy="0" r="105.6"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.14)"
+                stroke-width="0.75"
+                stroke-dasharray="2 6"
+              />
+              <circle
+                cx="0" cy="0" r="153.6"
+                fill="none"
+                stroke="rgba(148, 163, 184, 0.14)"
+                stroke-width="0.75"
+                stroke-dasharray="2 6"
+              />
+              <text x="0" y="-127" text-anchor="middle" fill="rgba(148, 163, 184, 0.45)" font-size="9" letter-spacing="1.5" font-weight="600">
+                CINTURÓN DE ASTEROIDES
+              </text>
+
+              <!-- Capa 3: Órbitas de referencia (Tierra 1.00 UA, Marte 1.52 UA, Júpiter 5.20 UA) -->
+              <!-- Tierra: 1.00 * 48 = 48 -->
+              <circle cx="0" cy="0" r="48" fill="none" stroke="rgba(56, 189, 248, 0.28)" stroke-width="1" stroke-dasharray="3 4" />
+              <!-- Marte: 1.52 * 48 = 72.96 -->
+              <circle cx="0" cy="0" r="72.96" fill="none" stroke="rgba(249, 115, 22, 0.26)" stroke-width="1" stroke-dasharray="3 4" />
+              <!-- Júpiter: 5.20 * 48 = 249.6 -->
+              <circle cx="0" cy="0" r="249.6" fill="none" stroke="rgba(217, 119, 6, 0.25)" stroke-width="1.2" stroke-dasharray="4 5" />
+
+              <!-- Etiquetas discretas de órbitas -->
+              <text x="0" y="60" text-anchor="middle" fill="rgba(56, 189, 248, 0.7)" font-size="9" font-weight="500">Tierra</text>
+              <text x="0" y="85" text-anchor="middle" fill="rgba(249, 115, 22, 0.7)" font-size="9" font-weight="500">Marte</text>
+              <text x="0" y="264" text-anchor="middle" fill="rgba(217, 119, 6, 0.75)" font-size="10" font-weight="500">Júpiter (5.2 UA)</text>
+
+              <!-- Capa 4: Órbita ELÍPTICA REAL del Asteroide -->
+              <ellipse
+                id="asteroidOrbit"
+                cx="-9.6"
+                cy="0"
+                rx="137.28"
+                ry="136.94"
+                fill="rgba(34, 211, 238, 0.03)"
+                stroke="url(#asteroidOrbitGrad)"
+                stroke-width="2.4"
+                filter="url(#neonGlow)"
+              />
+
+              <!-- Estela del asteroide -->
+              <polyline
+                id="asteroidTrail"
+                points=""
+                fill="none"
+                stroke="#22d3ee"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-opacity="0.55"
+              />
+
+              <!-- Capa 5: Planetas animados -->
+              <g id="earthGroup">
+                <circle r="4.5" fill="#38bdf8" />
+                <circle r="7.5" fill="#38bdf8" fill-opacity="0.22" />
+              </g>
+              <g id="marsGroup">
+                <circle r="3.6" fill="#f97316" />
+                <circle r="6.5" fill="#f97316" fill-opacity="0.2" />
+              </g>
+              <g id="jupiterGroup">
+                <circle r="7" fill="#d97706" />
+                <circle r="11" fill="#d97706" fill-opacity="0.18" />
+              </g>
+
+              <!-- Capa 6: El Sol en el foco (0, 0) -->
+              <circle cx="0" cy="0" r="24" fill="url(#sunGlow)" />
+              <circle cx="0" cy="0" r="7.5" fill="#fef08a" />
+
+              <!-- Capa 7: El Asteroide animado + etiqueta -->
+              <g id="asteroidGroup">
+                <circle r="11" fill="#22d3ee" fill-opacity="0.22" />
+                <circle r="4.8" fill="#ffffff" stroke="#22d3ee" stroke-width="2" filter="url(#dotGlow)" />
+                <g transform="translate(10, -10)">
+                  <rect id="labelBg" x="-4" y="-11" width="94" height="16" rx="5" fill="rgba(2, 6, 23, 0.85)" stroke="rgba(34, 211, 238, 0.5)" stroke-width="0.8" />
+                  <text id="asteroidLabel" x="2" y="0" fill="#67e8f9" font-size="10" font-weight="700">11510 Borges</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Controles de reproducción -->
+          <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div class="flex items-center gap-2">
+              <button
+                id="btnPlayPause"
+                type="button"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700 text-sm font-semibold text-white transition active:scale-95 cursor-pointer"
+              >
+                <span id="playPauseIcon">⏸</span>
+                <span id="playPauseText">Pausar</span>
+              </button>
+
+              <div class="inline-flex rounded-xl bg-slate-900/90 border border-slate-800 p-1">
+                <button
+                  id="btnSpeed1x"
+                  type="button"
+                  class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                >
+                  1x
+                </button>
+                <button
+                  id="btnSpeed5x"
+                  type="button"
+                  class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-slate-400 hover:text-white border border-transparent"
+                >
+                  5x
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 text-xs text-slate-400">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>Sol</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>Tierra</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_6px_#22d3ee]"></span>Asteroide</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: Ficha informativa + Selector + Sliders -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+
+          <!-- Encabezado de la ficha -->
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-bold tracking-wide mb-2.5">
+              ☄️ NASA JPL SBDB
+            </div>
+            <h1 id="cardTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              11510 Borges
+            </h1>
+            <p id="cardSubtitle" class="text-sm text-slate-400 mt-1">
+              Asteroide del cinturón principal viajando entre Marte y Júpiter.
+            </p>
+          </div>
+
+          <!-- Dato curioso de tamaño -->
+          <div class="rounded-2xl bg-gradient-to-br from-violet-500/10 via-slate-900/80 to-cyan-500/10 border border-violet-400/20 p-4">
+            <p class="text-[11px] uppercase tracking-wider font-bold text-violet-300 mb-1">
+              Escala visual estimada
+            </p>
+            <p id="sizeFact" class="text-sm text-slate-200 leading-relaxed">
+              Mide aprox. <strong class="text-white">6,5 km de ancho</strong>: equivale a unas <strong class="text-cyan-300">65 canchas de fútbol</strong> en fila (casi la mitad de la Ciudad de Buenos Aires flotando en el espacio).
+            </p>
+          </div>
+
+          <!-- Los 3 datos que devuelve la NASA -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3">
+              <p class="text-[11px] text-slate-400 font-medium">Distancia (a)</p>
+              <p id="statA" class="text-lg font-extrabold text-cyan-300 mt-0.5">2.86 <span class="text-xs font-semibold text-slate-400">UA</span></p>
+              <p class="text-[10px] text-slate-500 mt-1 leading-tight">Define el tamaño de la órbita</p>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3">
+              <p class="text-[11px] text-slate-400 font-medium">Forma (e)</p>
+              <p id="statE" class="text-lg font-extrabold text-violet-300 mt-0.5">0.07</p>
+              <p id="statEDesc" class="text-[10px] text-slate-500 mt-1 leading-tight">Casi circular</p>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3">
+              <p class="text-[11px] text-slate-400 font-medium">Vuelta al Sol</p>
+              <p id="statPer" class="text-lg font-extrabold text-amber-300 mt-0.5">4.84 <span class="text-xs font-semibold text-slate-400">años</span></p>
+              <p class="text-[10px] text-slate-500 mt-1 leading-tight">Define su velocidad</p>
+            </div>
+          </div>
+
+          <!-- Selector rápido de 3 ejemplos reales -->
+          <div class="pt-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+              Probá 3 asteroides reales
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                data-preset="borges"
+                class="preset-btn active text-left px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-600 transition cursor-pointer"
+              >
+                <p class="text-xs font-bold text-white">11510 Borges</p>
+                <p class="text-[11px] text-slate-400">Cinturón principal</p>
+              </button>
+
+              <button
+                type="button"
+                data-preset="eros"
+                class="preset-btn text-left px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-600 transition cursor-pointer"
+              >
+                <p class="text-xs font-bold text-white">433 Eros</p>
+                <p class="text-[11px] text-slate-400">Cercano a la Tierra</p>
+              </button>
+
+              <button
+                type="button"
+                data-preset="phaethon"
+                class="preset-btn text-left px-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-600 transition cursor-pointer"
+              >
+                <p class="text-xs font-bold text-white">3200 Phaethon</p>
+                <p class="text-[11px] text-slate-400">Súper estirada</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sliders interactivos -->
+          <div class="rounded-2xl bg-slate-950/60 border border-slate-800/90 p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                Probá cambiar los datos de la NASA
+              </p>
+              <span class="text-[11px] text-slate-500">En vivo</span>
+            </div>
+
+            <!-- Slider a -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="sliderA" class="text-slate-300 font-medium">Distancia media al Sol (<code class="text-cyan-300">a</code>)</label>
+                <span id="sliderAVal" class="font-mono font-bold text-cyan-300">2.86 UA</span>
+              </div>
+              <input id="sliderA" type="range" min="0.80" max="5.00" step="0.02" value="2.86" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                <span>0.8 UA (cerca)</span>
+                <span>5.0 UA (Júpiter)</span>
+              </div>
+            </div>
+
+            <!-- Slider e -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <label for="sliderE" class="text-slate-300 font-medium">Excentricidad / estiramiento (<code class="text-violet-300">e</code>)</label>
+                <span id="sliderEVal" class="font-mono font-bold text-violet-300">0.07</span>
+              </div>
+              <input id="sliderE" type="range" min="0.00" max="0.85" step="0.01" value="0.07" class="w-full" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                <span>0.00 (círculo perfecto)</span>
+                <span>0.85 (elipse extrema)</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN Y PRESETS REALES DE LA NASA (JPL SBDB)
+    // =========================================================================
+    const SCALE = 48; // 1 UA = 48 unidades en el SVG (Júpiter 5.2 UA = 249.6)
+
+    const PRESETS = {
+      borges: {
+        name: "11510 Borges",
+        subtitle: "Asteroide del cinturón principal viajando entre Marte y Júpiter.",
+        a: 2.86,
+        e: 0.07,
+        per: 4.84,
+        diameter: 6.5,
+      },
+      eros: {
+        name: "433 Eros",
+        subtitle: "Uno de los asteroides cercanos a la Tierra más grandes conocidos.",
+        a: 1.46,
+        e: 0.22,
+        per: 1.76,
+        diameter: 16.8,
+      },
+      phaethon: {
+        name: "3200 Phaethon",
+        subtitle: "Órbita extrema que pasa más cerca del Sol que Mercurio y cruza la Tierra.",
+        a: 1.27,
+        e: 0.89,
+        per: 1.43,
+        diameter: 5.8,
+      },
+    };
+
+    // Estado actual de la simulación
+    const state = {
+      name: PRESETS.borges.name,
+      subtitle: PRESETS.borges.subtitle,
+      a: PRESETS.borges.a,
+      e: PRESETS.borges.e,
+      per: PRESETS.borges.per,
+      diameter: PRESETS.borges.diameter,
+      paused: false,
+      speedMultiplier: 1, // 1x o 5x
+      simTimeYears: 0,
+      trailPoints: [],
+    };
+
+    // Referencias al DOM
+    const starsLayer = document.getElementById("starsLayer");
+    const asteroidOrbitEl = document.getElementById("asteroidOrbit");
+    const asteroidTrailEl = document.getElementById("asteroidTrail");
+    const asteroidGroup = document.getElementById("asteroidGroup");
+    const asteroidLabel = document.getElementById("asteroidLabel");
+    const labelBg = document.getElementById("labelBg");
+    const earthGroup = document.getElementById("earthGroup");
+    const marsGroup = document.getElementById("marsGroup");
+    const jupiterGroup = document.getElementById("jupiterGroup");
+    const simYearsEl = document.getElementById("simYears");
+
+    const cardTitle = document.getElementById("cardTitle");
+    const cardSubtitle = document.getElementById("cardSubtitle");
+    const sizeFact = document.getElementById("sizeFact");
+    const statA = document.getElementById("statA");
+    const statE = document.getElementById("statE");
+    const statEDesc = document.getElementById("statEDesc");
+    const statPer = document.getElementById("statPer");
+
+    const sliderA = document.getElementById("sliderA");
+    const sliderE = document.getElementById("sliderE");
+    const sliderAVal = document.getElementById("sliderAVal");
+    const sliderEVal = document.getElementById("sliderEVal");
+
+    const btnPlayPause = document.getElementById("btnPlayPause");
+    const playPauseIcon = document.getElementById("playPauseIcon");
+    const playPauseText = document.getElementById("playPauseText");
+    const btnSpeed1x = document.getElementById("btnSpeed1x");
+    const btnSpeed5x = document.getElementById("btnSpeed5x");
+    const presetButtons = document.querySelectorAll(".preset-btn");
+
+    // =========================================================================
+    // GENERACIÓN DE ESTRELLAS DE FONDO EN EL SVG
+    // =========================================================================
+    function generateStars() {
+      const svgNS = "http://www.w3.org/2000/svg";
+      for (let i = 0; i < 85; i++) {
+        const star = document.createElementNS(svgNS, "circle");
+        const x = (Math.random() * 580 - 290).toFixed(1);
+        const y = (Math.random() * 580 - 290).toFixed(1);
+        const r = (Math.random() * 1.1 + 0.3).toFixed(2);
+        const opacity = (Math.random() * 0.55 + 0.15).toFixed(2);
+        star.setAttribute("cx", x);
+        star.setAttribute("cy", y);
+        star.setAttribute("r", r);
+        star.setAttribute("fill", "#e2e8f0");
+        star.setAttribute("opacity", opacity);
+        starsLayer.appendChild(star);
+      }
+    }
+
+    // =========================================================================
+    // CÁLCULO DE LA ELIPSE REAL (CON EL SOL EN EL FOCO 0,0)
+    // =========================================================================
+    function getOrbitGeometry(a, e) {
+      const rx = a * SCALE;
+      const ry = a * Math.sqrt(Math.max(0.01, 1 - e * e)) * SCALE;
+      const c = a * e * SCALE; // Desplazamiento focal
+      // Si el Sol está en (0,0), el centro de la elipse queda en (-c, 0)
+      return { cx: -c, cy: 0, rx, ry };
+    }
+
+    // Resuelve la Ecuación de Kepler (M = E - e*sin(E)) para velocidad realista
+    function solveKepler(M, e) {
+      let E = M;
+      for (let i = 0; i < 4; i++) {
+        E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+      }
+      return E;
+    }
+
+    function describeEccentricity(e) {
+      if (e < 0.08) return "Casi circular";
+      if (e < 0.25) return "Ligeramente ovalada";
+      if (e < 0.55) return "Bastante estirada";
+      return "Elipse extrema";
+    }
+
+    function formatSizeComparison(diameterKm) {
+      const canchas = Math.round(diameterKm * 10);
+      if (diameterKm >= 14) {
+        return `Mide aprox. <strong class="text-white">${diameterKm.toFixed(1).replace(".", ",")} km de ancho</strong>: equivale a <strong class="text-cyan-300">${canchas} canchas de fútbol</strong> en fila (casi del tamaño de toda la Ciudad de Buenos Aires).`;
+      }
+      return `Mide aprox. <strong class="text-white">${diameterKm.toFixed(1).replace(".", ",")} km de ancho</strong>: equivale a unas <strong class="text-cyan-300">${canchas} canchas de fútbol</strong> en fila flotando en el espacio.`;
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE LA INTERFAZ Y GEOMETRÍA SVG
+    // =========================================================================
+    function updateUI() {
+      const { cx, cy, rx, ry } = getOrbitGeometry(state.a, state.e);
+
+      // Actualizar la elipse en el SVG
+      asteroidOrbitEl.setAttribute("cx", cx.toFixed(2));
+      asteroidOrbitEl.setAttribute("cy", cy.toFixed(2));
+      asteroidOrbitEl.setAttribute("rx", rx.toFixed(2));
+      asteroidOrbitEl.setAttribute("ry", ry.toFixed(2));
+
+      // Actualizar etiqueta del asteroide en el SVG
+      asteroidLabel.textContent = state.name;
+      const estimatedWidth = Math.max(76, state.name.length * 6.5 + 14);
+      labelBg.setAttribute("width", estimatedWidth.toFixed(0));
+
+      // Actualizar ficha derecha
+      cardTitle.textContent = state.name;
+      cardSubtitle.textContent = state.subtitle;
+      sizeFact.innerHTML = formatSizeComparison(state.diameter);
+
+      statA.innerHTML = `${state.a.toFixed(2)} <span class="text-xs font-semibold text-slate-400">UA</span>`;
+      statE.textContent = state.e.toFixed(2);
+      statEDesc.textContent = describeEccentricity(state.e);
+      statPer.innerHTML = `${state.per.toFixed(2)} <span class="text-xs font-semibold text-slate-400">años</span>`;
+
+      // Sincronizar sliders (limitando el visual del slider e a 0.85 si es Phaethon 0.89)
+      sliderA.value = Math.min(5, Math.max(0.8, state.a));
+      sliderE.value = Math.min(0.85, Math.max(0, state.e));
+      sliderAVal.textContent = `${state.a.toFixed(2)} UA`;
+      sliderEVal.textContent = state.e.toFixed(2);
+
+      // Reiniciar estela al cambiar de órbita
+      state.trailPoints = [];
+      asteroidTrailEl.setAttribute("points", "");
+    }
+
+    // =========================================================================
+    // EVENTOS DE PRESETS, SLIDERS Y CONTROLES
+    // =========================================================================
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.preset;
+        const preset = PRESETS[key];
+        if (!preset) return;
+
+        presetButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        state.name = preset.name;
+        state.subtitle = preset.subtitle;
+        state.a = preset.a;
+        state.e = preset.e;
+        state.per = preset.per;
+        state.diameter = preset.diameter;
+
+        updateUI();
+      });
+    });
+
+    function handleCustomSliderChange() {
+      presetButtons.forEach((b) => b.classList.remove("active"));
+      state.a = parseFloat(sliderA.value);
+      state.e = parseFloat(sliderE.value);
+      // 3ra Ley de Kepler: P = a^(3/2)
+      state.per = Math.pow(state.a, 1.5);
+      state.name = "Órbita personalizada";
+      state.subtitle = "Simulación en vivo modificando los parámetros orbitales de la NASA.";
+      updateUI();
+    }
+
+    sliderA.addEventListener("input", handleCustomSliderChange);
+    sliderE.addEventListener("input", handleCustomSliderChange);
+
+    btnPlayPause.addEventListener("click", () => {
+      state.paused = !state.paused;
+      playPauseIcon.textContent = state.paused ? "▶" : "⏸";
+      playPauseText.textContent = state.paused ? "Reanudar" : "Pausar";
+    });
+
+    function setSpeed(mult) {
+      state.speedMultiplier = mult;
+      const activeClasses = ["bg-cyan-500/20", "text-cyan-300", "border-cyan-500/40"];
+      const inactiveClasses = ["text-slate-400", "hover:text-white", "border-transparent"];
+
+      if (mult === 1) {
+        btnSpeed1x.classList.add(...activeClasses);
+        btnSpeed1x.classList.remove(...inactiveClasses);
+        btnSpeed5x.classList.remove(...activeClasses);
+        btnSpeed5x.classList.add(...inactiveClasses);
+      } else {
+        btnSpeed5x.classList.add(...activeClasses);
+        btnSpeed5x.classList.remove(...inactiveClasses);
+        btnSpeed1x.classList.remove(...activeClasses);
+        btnSpeed1x.classList.add(...inactiveClasses);
+      }
+    }
+
+    btnSpeed1x.addEventListener("click", () => setSpeed(1));
+    btnSpeed5x.addEventListener("click", () => setSpeed(5));
+
+    // =========================================================================
+    // LOOP DE ANIMACIÓN (60 FPS)
+    // =========================================================================
+    let lastTimestamp = null;
+
+    function animate(timestamp) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dtSeconds = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (!state.paused) {
+        // 1 segundo real = 0.25 años terrestres a velocidad 1x
+        state.simTimeYears += dtSeconds * 0.25 * state.speedMultiplier;
+        simYearsEl.textContent = state.simTimeYears.toFixed(1);
+
+        // Posición de planetas de referencia (órbitas circulares antihorarias)
+        const earthAngle = -state.simTimeYears * (2 * Math.PI / 1.0);
+        const marsAngle = -state.simTimeYears * (2 * Math.PI / 1.88) + 1.2;
+        const jupiterAngle = -state.simTimeYears * (2 * Math.PI / 11.86) + 2.6;
+
+        earthGroup.setAttribute(
+          "transform",
+          `translate(${(Math.cos(earthAngle) * 48).toFixed(2)}, ${(Math.sin(earthAngle) * 48).toFixed(2)})`
+        );
+        marsGroup.setAttribute(
+          "transform",
+          `translate(${(Math.cos(marsAngle) * 72.96).toFixed(2)}, ${(Math.sin(marsAngle) * 72.96).toFixed(2)})`
+        );
+        jupiterGroup.setAttribute(
+          "transform",
+          `translate(${(Math.cos(jupiterAngle) * 249.6).toFixed(2)}, ${(Math.sin(jupiterAngle) * 249.6).toFixed(2)})`
+        );
+
+        // Posición real del asteroide usando la Ecuación de Kepler
+        const M = (state.simTimeYears / state.per) * 2 * Math.PI;
+        const E = solveKepler(M, state.e);
+        const { cx, cy, rx, ry } = getOrbitGeometry(state.a, state.e);
+
+        const ax = cx + rx * Math.cos(-E);
+        const ay = cy + ry * Math.sin(-E);
+
+        asteroidGroup.setAttribute("transform", `translate(${ax.toFixed(2)}, ${ay.toFixed(2)})`);
+
+        // Actualizar estela luminosa
+        state.trailPoints.push(`${ax.toFixed(1)},${ay.toFixed(1)}`);
+        if (state.trailPoints.length > 26) {
+          state.trailPoints.shift();
+        }
+        asteroidTrailEl.setAttribute("points", state.trailPoints.join(" "));
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Iniciar al cargar la ventana
+    window.onload = function () {
+      generateStars();
+      updateUI();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

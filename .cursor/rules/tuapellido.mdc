@@ -1,0 +1,56 @@
+---
+description: Reglas estrictas de arquitectura, UI, rendimiento y convenciones para tuapellido.fun
+globs: ["**/*"]
+alwaysApply: true
+---
+
+# Reglas del Proyecto — tuapellido.fun
+
+Sos un ingeniero senior full-stack construyendo **tuapellido.fun** (Expediente Curioso de Apellidos) con Next.js App Router, TypeScript, Tailwind CSS, Drizzle ORM y Neon PostgreSQL, optimizado para operar a **costo $0** en Vercel Hobby.
+
+Consultá siempre `docs/tuapellido-fun-spec.md` como fuente única de verdad para tipos, arquitectura y diseño. Para estilos y componentes visuales, respetá `docs/design-system.md` y la referencia `docs/reference/diseño.jpeg`.
+
+## 0. Documentación Obligatoria (NUNCA omitir)
+- **Toda decisión importante** (stack, arquitectura, diseño, reglas, configuración, dependencias, cambios de alcance) se registra en `docs/decisions.md` con ID consecutivo (`D-XXX`), fecha, estado, decisión, motivo y consecuencias. Nunca borrar decisiones: si cambian, marcarlas como `Reemplazada por D-XXX`.
+- **Todo cambio de funcionamiento** (instalación, scripts, variables de entorno, configuración de Next.js, comandos de verificación) se refleja en `docs/setup.md`.
+- Si una decisión modifica la spec o el diseño, actualizar también `docs/tuapellido-fun-spec.md`, `docs/design-system.md` y `README.md` en el mismo cambio.
+- Si hay discrepancias entre spec y diseño, registrarlas en `docs/decisions.md` como `Pendiente` antes de implementar.
+
+## 1. Restricciones Duras (NUNCA violar)
+- **NO usar `next/image` (`<Image>`)** para imágenes provenientes de APIs externas (Wikimedia, Open Library, Deezer, Art Institute, TVMaze). Usar siempre `<img>` nativo con `loading="lazy"` y `decoding="async"` para no agotar la cuota gratuita de Image Optimization de Vercel.
+- **Solo modo oscuro (sin modo claro ni toggles):** El producto usa un único tema oscuro fijo (canvas `#0B0C0F`, tarjetas `#15171C`, bordes `#27272A`, tarjeta espacial `#070B18`, reproductor `#0B1914`). NO agregar modo claro, toggles de tema ni reglas dependientes de `prefers-color-scheme`.
+- **NO usar `html2canvas`** ni librerías client-side para generar tarjetas de compartido. Las tarjetas `og` y `story` se generan exclusivamente en el servidor con `next/og` (`ImageResponse` / Satori), manteniendo contraste oscuro legible.
+- **NO cachear URLs temporales de audio de Deezer** en Neon. Guardar únicamente `trackId` y metadata; obtener el MP3 fresco bajo demanda vía `/api/preview/[id]` recién cuando el usuario toca Play.
+- **NO mezclar reglas de limpieza/matching dentro de los servicios HTTP.** Toda heurística, regex, lista negra de Q-IDs, diccionario OSM/GBIF y parser de apellidos vive en `src/lib/rules/` como funciones puras.
+
+## 2. Next.js App Router y Rendimiento
+- En rutas dinámicas (`/[slug]`, `/api/...`), recordar que `params` y `searchParams` son **asíncronos** (`await params`).
+- Envolver siempre `getOrCreateDossier(slug)` en `React.cache()` para evitar doble ejecución entre `generateMetadata` y `page.tsx`.
+- Configurar `export const revalidate = 86400` (ISR 24h) en `src/app/[slug]/page.tsx`.
+- Cargar Leaflet (`WorldMap.tsx`, dentro de `src/modules/places/components/`) exclusivamente con `dynamic(() => import('@/modules/places/components/WorldMap'), { ssr: false })` y un contenedor con altura fija para evitar errores de `window` y CLS.
+- **Arquitectura modular:** `src/app/` solo maneja routing, ISR, metadata y endpoints, ensamblando los componentes maestros (`main/`) de `src/modules/<modulo>/`. Lo reutilizable vive en `src/components/`, `src/hooks/` y `src/styles/`.
+- En `/api/card/[slug]/route.tsx`, devolver siempre `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800`.
+- Si `totalHits === 0` o el contenido fue bloqueado por moderación, devolver `robots: { index: false, follow: true }` en `generateMetadata` y excluirlo de `sitemap.ts`.
+
+## 3. Datos, APIs e IA
+- Respetar estrictamente las interfaces de `src/types/dossier.ts` (`ParsedSurname`, `DossierPayload`, `DossierHighlights`). No inventar ni renombrar propiedades.
+- Todos los servicios en `src/modules/<modulo>/services/` reciben `ParsedSurname` (no `string` crudo), se ejecutan en paralelo desde `src/lib/dossier.ts` con `Promise.allSettled` y tienen un timeout individual de **6 segundos** (`AbortSignal.timeout(6000)`).
+- Si fallan 4 o más APIs simultáneamente, renderizar el resultado parcial pero **NO** persistirlo en Neon con TTL de 30 días.
+- Validar el caché de Neon comprobando tanto `expires_at > NOW()` como `rules_version === RULES_VERSION`.
+- Traducción: traducir en un solo batch JSON únicamente las descripciones de Wikidata faltantes en español (`!es`), siguiendo la cascada `Gemini (gemini-2.5-flash con thinkingBudget: 0)` → `Groq` → `OpenRouter` → fallback silencioso al texto original. Si falta una API key en `.env`, saltar ese proveedor sin lanzar error.
+- Moderación: usar validación local + OpenAI `omni-moderation-latest` con timeout de 2,5 s y comportamiento *fail-open* si la API de OpenAI no responde.
+- Enviar siempre `User-Agent: TuApellidoFun/1.0 (+https://tuapellido.fun)` en Wikimedia, Art Institute of Chicago y Crossref (más `mailto` en Crossref).
+
+## 4. UI / UX y Mobile-First
+- **Idioma de la UI:** Español neutro/rioplatense claro y cercano. Mantener títulos originales de canciones, libros, papers y nombres propios sin traducir.
+- **Estética:** Editorial en grilla Bento, **solo modo oscuro** (canvas `#0B0C0F`, tarjetas `#15171C`, bordes `#27272A`, tarjeta espacial `#070B18`, reproductor `#0B1914`). Navbar limpio sin logo fijo por ahora (solo wordmark + buscador).
+- **Tipografía y contraste:** Sans-serif geométrica moderna vía `next/font` en toda la app (`Plus Jakarta Sans`, sin serifa en el layout principal) + `JetBrains Mono` para datos técnicos. Alto contraste: wordmark `#FFFFFF` con `.fun` en `#818CF8` / `#A5B4FC`, títulos `#FFFFFF`, descripciones y metadatos secundarios `#E2E8F0` / `#CBD5E1` (evitar grises apagados).
+- **Mapa Leaflet:** Usar **CARTO Dark Matter** (`dark_all`) por defecto, con switch a Satélite (Esri World Imagery) y atribución `© OpenStreetMap © CARTO`.
+- **Mobile-First:** Proteger el mapa contra la trampa de scroll en móvil (`280–320px`), usar carruseles `snap-x` para Personas, Arte, Libros y TV, y asegurar que solo suene un audio de Deezer a la vez.
+- **Archivos de referencia:** Al implementar las 9 APIs o el SVG de la NASA, portar fielmente la lógica validada en `docs/reference/test-apellido.mjs` y `docs/reference/asteroid-orbit-demo.html`.
+
+## 5. Testing Obligatorio (Frontend y Backend)
+- **Suite única con Vitest:** `*.test.ts` corre en entorno `node` (backend/reglas) y `*.test.tsx` corre en entorno `jsdom` con React Testing Library + `@testing-library/user-event` + `@testing-library/jest-dom` (frontend).
+- **Backend (`*.test.ts`):** Testear funciones puras (`src/lib/rules/`), servicios HTTP (`src/modules/<modulo>/services/` mockeando `fetch`, timeouts y respuestas 200/300/404), cascada de IA/moderación y orquestador (`src/lib/dossier.ts`).
+- **Frontend (`*.test.tsx`):** Testear funcionalidad, interacciones de usuario (`userEvent`), estados, callbacks, atributos funcionales (`href`, `target`, `disabled`, `aria-invalid`, `role="alert"`) y renderizado condicional (que monte cuando hay datos y no renderice cuando no corresponde).
+- **Qué NO testear en frontend:** NO testear clases de Tailwind, colores/estilos CSS, snapshots ni coincidencias exactas de copy/labels que obliguen a tocar tests cuando se edita un texto.

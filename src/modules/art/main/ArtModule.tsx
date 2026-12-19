@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Badge, BentoCard, ExternalLink, SubCard } from "@/components";
+import { Palette, X } from "@/components/icons";
+import type { ArtWork } from "@/types/dossier";
+
+export interface ArtModuleProps {
+  artworks: ArtWork[];
+}
+
+export function ArtModule({ artworks }: ArtModuleProps) {
+  const [selected, setSelected] = useState<ArtWork | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelected(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selected]);
+
+  if (artworks.length === 0) {
+    return null;
+  }
+
+  return (
+    <>
+      <BentoCard
+        title="Museo y Arte"
+        badge={
+          <Badge variant="neutral">
+            <Palette className="h-3.5 w-3.5" />
+            <span>{artworks.length} obras</span>
+          </Badge>
+        }
+      >
+        <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0">
+          {artworks.map((work) => (
+            <SubCard
+              key={work.id}
+              className="flex w-[220px] shrink-0 snap-start flex-col justify-between gap-2.5 sm:w-auto"
+            >
+              <button
+                type="button"
+                onClick={() => setSelected(work)}
+                aria-label={`Ampliar ${work.title}`}
+                className="group block w-full text-left"
+              >
+                <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-[#23262F] p-2">
+                  {work.imageUrl ? (
+                    <img
+                      src={work.imageUrl}
+                      alt={work.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="max-h-full max-w-full rounded object-contain transition duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span className="text-xs text-text-muted">Sin imagen</span>
+                  )}
+                </div>
+                <p className="mt-2 line-clamp-2 text-sm font-bold text-text-primary">
+                  {work.title}
+                </p>
+                <p className="meta-text mt-0.5 truncate">
+                  {work.artist} · {work.date}
+                </p>
+              </button>
+
+              <div className="flex items-center justify-between pt-1">
+                <span className="truncate text-[11px] text-text-muted">
+                  {work.type}
+                </span>
+                <ExternalLink href={work.url} className="shrink-0 text-xs">
+                  Museo
+                </ExternalLink>
+              </div>
+            </SubCard>
+          ))}
+        </div>
+      </BentoCard>
+
+      {selected ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selected.title}
+          onClick={() => setSelected(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border-subtle bg-surface p-5 sm:p-6"
+          >
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              aria-label="Cerrar vista ampliada"
+              className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-subtle bg-surface-elevated text-text-primary transition hover:border-indigo-bright/60"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            {selected.imageUrl ? (
+              <div className="mb-4 flex max-h-[60vh] items-center justify-center overflow-hidden rounded-2xl border border-border-subtle bg-[#23262F] p-3">
+                <img
+                  src={selected.imageUrl}
+                  alt={selected.title}
+                  loading="lazy"
+                  decoding="async"
+                  className="max-h-[56vh] w-auto object-contain"
+                />
+              </div>
+            ) : null}
+
+            <h3 className="pr-10 text-lg font-bold text-text-primary">
+              {selected.title}
+            </h3>
+            <p className="mt-1 text-sm text-text-secondary">
+              {selected.artist} · {selected.date}
+            </p>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="meta-text">{selected.type}</span>
+              <ExternalLink href={selected.url}>
+                Ver en Art Institute of Chicago
+              </ExternalLink>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

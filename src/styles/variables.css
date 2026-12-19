@@ -1,0 +1,52 @@
+/* Tokens oficiales — docs/design-system.md (Solo Modo Oscuro) */
+:root {
+  /* Superficies */
+  --bg-canvas: #0b0c0f;
+  --bg-surface: #15171c;
+  --bg-surface-elevated: #1b1e26;
+  --bg-space: #070b18;
+  --bg-audio: #0b1914;
+
+  /* Bordes y divisores */
+  --border-subtle: #27272a;
+  --border-strong: #3f3f46;
+
+  /* Textos de alto contraste */
+  --text-primary: #ffffff;
+  --text-secondary: #e2e8f0;
+  --text-muted: #cbd5e1;
+
+  /* Acentos */
+  --accent-indigo: #6366f1;
+  --accent-indigo-hover: #4f46e5;
+  --accent-indigo-bright: #a5b4fc;
+  --accent-cyan: #38bdf8;
+  --accent-coral: #f43f5e;
+  --accent-whatsapp: #16a34a;
+  --accent-whatsapp-hover: #15803d;
+
+  /* Radios */
+  --radius-card: 1.5rem;
+  --radius-subcard: 0.75rem;
+  --radius-pill: 9999px;
+
+  /* Fondos y brillos ambientales */
+  --gradient-hero-glow: radial-gradient(
+    ellipse 55% 45% at 50% 0%,
+    rgba(99, 102, 241, 0.22),
+    rgba(56, 189, 248, 0.08) 45%,
+    transparent 75%
+  );
+  --gradient-space-card: radial-gradient(
+    circle at 75% 25%,
+    rgba(56, 189, 248, 0.14),
+    rgba(99, 102, 241, 0.08) 40%,
+    var(--bg-space) 80%
+  );
+  --gradient-story-btn: linear-gradient(
+    90deg,
+    #6366f1 0%,
+    #a855f7 50%,
+    #f43f5e 100%
+  );
+}
