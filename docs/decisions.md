@@ -88,15 +88,13 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 
 ## D-012 · Discrepancias abiertas entre spec y diseño de referencia
 - **Fecha:** 2026-12-19
-- **Estado:** `Pendiente`
-- **Descripción:** Al comparar `docs/design-system.md` y `docs/reference/diseño.jpeg` con la spec se encontraron estas diferencias:
-  1. **Módulos ausentes en la imagen:** `Biología y Especies` y `TV y Series` están en la spec (módulos 6 y 9), pero no aparecen en el diseño.
-  2. **Buscador repetido al pie:** la spec lo pide; la imagen solo muestra la barra de compartir.
-  3. **Misiones pendientes:** la spec la define como caja punteada para módulos vacíos; la imagen no la muestra (puede ser normal con datos completos).
-  4. **Fuente:** `design-system.md` ofrece `Plus Jakarta Sans`, `Inter` o `Space Grotesk`. La spec fija `Plus Jakarta Sans`.
-  5. **Enlace de personas:** el diseño dice "Wikipedia", pero `WikidataEntity.url` apunta a Wikidata.
-  6. **Badge "Expediente global"** sobre el título: aparece en la imagen, no en la spec.
-- **Decisión requerida del usuario:** confirmar para cada punto si el diseño o la spec manda.
+- **Estado:** Vigente (resuelta)
+- **Resolución:**
+  1. **Biología y TV:** se mantienen y renderizan cuando hay datos (spec).
+  2. **Buscador repetido al pie y Misiones pendientes:** implementados (spec).
+  3. **Fuente:** `Plus Jakarta Sans` + `JetBrains Mono` (D-003).
+  4. **Badge "Expediente global":** se mantiene en el encabezado con estética oscura de alto contraste (`Badge variant="accent"`).
+  5. **Enlace de personas:** Wikipedia (`eswiki` → `enwiki` → `itwiki`) como enlace principal visible en la tarjeta, usando Wikidata por debajo para resolver el ID y como fallback si no hay artículo en Wikipedia.
 
 ## D-013 · Estrategia de testing con Vitest (Frontend y Backend)
 - **Fecha:** 2026-12-19
@@ -109,16 +107,13 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 
 ## D-014 · Variables de entorno faltantes
 - **Fecha:** 2026-12-19
-- **Estado:** `Pendiente`
-- **Descripción:** `.env.local` no tiene `NEXT_PUBLIC_SITE_URL` (`https://tuapellido.fun`) ni `CROSSREF_MAILTO`, que la spec exige. Sin `CROSSREF_MAILTO` no se puede enviar el `mailto` en Crossref.
+- **Estado:** Vigente (resuelta)
+- **Resolución:** El usuario configuró `NEXT_PUBLIC_SITE_URL` y `CROSSREF_MAILTO` en `.env.local` y en Vercel.
 
 ## D-015 · Warnings de ESLint y vulnerabilidades pendientes
 - **Fecha:** 2026-12-19
-- **Estado:** `Pendiente`
-- **Descripción:**
-  - `eslint@10` genera warnings de peer dependency con `eslint-config-next@16.5.3`, que espera ESLint 9. El build pasa igual.
-  - `npm audit` reporta 4 vulnerabilidades moderadas. No se corrió `npm audit fix --force` porque implica cambios breaking.
-- **Opciones:** bajar ESLint a 9, o dejarlo hasta la Fase 5.
+- **Estado:** Vigente (resuelta)
+- **Resolución:** Se bajó `eslint` a `^9` para alinear el peer dependency con `eslint-config-next@16.5.3` sin warnings. Las 4 vulnerabilidades moderadas de `npm audit` provienen de dependencias transitivas de desarrollo (`drizzle-kit` / `esbuild`) y no afectan el runtime de producción.
 
 ## D-016 · `drizzle-kit` leyendo `.env.local` con `process.loadEnvFile`
 - **Fecha:** 2026-12-19
@@ -167,3 +162,9 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 - **Decisión:** Generar las tarjetas `og` (`1200×630`) y `story` (`1080×1920`, con `paddingTop`/`paddingBottom` de `260px` respetando la zona segura de 250px) en `src/app/api/card/[slug]/route.tsx` mediante `ImageResponse` de `next/og` y `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800`. En SEO, `generateMetadata` reutiliza `getOrCreateDossier(slug)` (envuelto en `React.cache()`), aplica `robots: { index: false, follow: true }` en expedientes inválidos, bloqueados o vacíos (`totalHits === 0`), y `src/app/sitemap.ts` indexa únicamente registros con `totalHits > 0` ordenados por `views DESC`.
 - **Motivo:** Cumplir el stack $0 sin headless browser ni `html2canvas`, proteger el crawl budget de Google y maximizar la legibilidad en WhatsApp e Instagram Stories.
 - **Consecuencias:** `ShareBar` usa Web Share API con archivo PNG cuando el dispositivo lo soporta y hace fallback automático a descarga directa.
+
+## D-022 · Vercel Web Analytics
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:** Instalar `@vercel/analytics` y montar `<Analytics />` desde `@vercel/analytics/next` en `src/app/layout.tsx`.
+- **Motivo:** Métricas de tráfico sin cookies ni costo en Vercel Hobby (Fase 5 del spec).

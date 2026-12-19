@@ -68,7 +68,7 @@ export function PeopleModule({ people }: PeopleModuleProps) {
                 {person.sitelinks} artículos
               </span>
               <ExternalLink href={person.url} className="text-xs">
-                Ver perfil
+                {person.url.includes("wikipedia.org") ? "Wikipedia" : "Wikidata"}
               </ExternalLink>
             </div>
           </SubCard>

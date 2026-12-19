@@ -20,8 +20,8 @@ npm install
 Si se reinstala desde cero, las dependencias que se agregaron manualmente son:
 
 ```powershell
-npm install drizzle-orm @neondatabase/serverless leaflet lucide-react
-npm install -D drizzle-kit @types/leaflet vitest @types/node@^22 @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom @vitejs/plugin-react
+npm install drizzle-orm @neondatabase/serverless leaflet lucide-react @vercel/analytics
+npm install -D drizzle-kit @types/leaflet vitest @types/node@^22 @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom @vitejs/plugin-react eslint@^9
 ```
 
 ## 3. Variables de entorno
@@ -35,8 +35,8 @@ Archivo: `.env.local` en la raíz. Está ignorado por git (`.env*` en `.gitignor
 | `GROQ_API_KEY` | Presente | Traducción (2do proveedor). |
 | `OPENROUTER_API_KEY` | Presente | Traducción (3er proveedor). |
 | `OPENAI_API_KEY` | Presente | Moderación (`omni-moderation-latest`). |
-| `NEXT_PUBLIC_SITE_URL` | **Falta** | URL pública (`https://tuapellido.fun`). Ver D-014. |
-| `CROSSREF_MAILTO` | **Falta** | Email de contacto para Crossref. Ver D-014. |
+| `NEXT_PUBLIC_SITE_URL` | Presente | URL pública (`https://tuapellido.fun`). |
+| `CROSSREF_MAILTO` | Presente | Email de contacto para Crossref (polite pool). |
 
 Las claves de traducción son opcionales: si falta una, el sistema salta a la siguiente sin error.
 
@@ -102,10 +102,18 @@ Archivo: `next.config.ts`.
 └── README.md
 ```
 
-## 8. Estado actual
+## 8. Deploy en Vercel, DNS y Web Analytics
 
-- Scaffold de Next.js listo, build verificado.
-- Sistema de diseño base implementado: `src/styles/` (`variables.css`, `reset.css`, `fonts.ts`, `fonts.css`, `globals.css`) conectado a `src/app/layout.tsx`, `lucide-react` + `src/components/icons/`, y componentes generales en `src/components/` (`layout/`, `ui/`, `index.ts`).
-- **Fase 1 completada:** `.env.example`, `src/types/dossier.ts`, Drizzle ORM + Neon (`drizzle.config.ts`, `src/lib/db/schema.ts`, `src/lib/db/index.ts`, tabla `dossiers` creada en Neon), capa pura `src/lib/rules/` (`config.ts`, `surname.ts`, `filters.ts`) y tests unitarios con Vitest.
+- **Hosting:** Vercel Hobby conectado a `origin/main` (deploy automático en cada push).
+- **Variables de entorno en Vercel:** replicar las 7 variables de la sección 3 en *Settings → Environment Variables* (Production).
+- **Base de datos:** correr `npm run db:push` contra la instancia de Neon configurada en `DATABASE_URL`.
+- **Dominio y SSL:** dominio `tuapellido.fun` en Hostinger apuntado a Vercel (registro `A` / `CNAME` según panel de Vercel) con SSL automático activo.
+- **Web Analytics:** componente `<Analytics />` de `@vercel/analytics/next` montado en `src/app/layout.tsx`; habilitar en el panel de Vercel (*Analytics → Enable*).
+
+## 9. Estado actual
+
+- **Fase 1 completada:** `.env.example`, `src/types/dossier.ts`, Drizzle ORM + Neon (`drizzle.config.ts`, `src/lib/db/schema.ts`, `src/lib/db/index.ts`, tabla `dossiers` en Neon), capa pura `src/lib/rules/` (`config.ts`, `surname.ts`, `filters.ts`) y tests unitarios con Vitest.
 - **Fase 2 completada:** `src/lib/http.ts`, los 9 servicios externos en `src/modules/<modulo>/services/`, moderación + cascada de traducción en `src/lib/ai/`, orquestador `getOrCreateDossier` en `src/lib/dossier.ts` con `React.cache()` y caché versionado en Neon, y tests de backend (`*.test.ts`).
-- Página `src/app/page.tsx` con el template por defecto (se reemplaza en Fase 3).
+- **Fase 3 completada:** Home (`/`), `loading.tsx`, `/[slug]/page.tsx` con ISR 24h, los 9 módulos visuales del expediente (`places` con Leaflet CARTO Dark Matter + Esri, `asteroid` con SVG orbital NASA, `music` con `/api/preview/[id]`, `people` con enlace a Wikipedia, `science`, `species`, `art`, `books`, `tv`) y tests de frontend (`*.test.tsx`).
+- **Fase 4 completada:** `/api/card/[slug]` (`next/og` para `og` 1200×630 y `story` 1080×1920 con zona segura de 250px), `ShareBar` (WhatsApp Wordle + Web Share API / descarga PNG + copiar link), `generateMetadata`, `sitemap.ts` y `robots.ts`.
+- **Fase 5 completada:** `@vercel/analytics`, ESLint v9, deploy en Vercel con dominio `tuapellido.fun` + SSL y smoke checks en producción.

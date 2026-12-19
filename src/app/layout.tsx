@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { fontVariables } from "@/styles/fonts";
 import "@/styles/globals.css";
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="es" className={`${fontVariables} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-canvas text-text-primary font-sans">
         {children}
+        <Analytics />
       </body>
     </html>
   );

@@ -21,7 +21,26 @@ interface WikidataEntityRaw {
     }>;
     P18?: Array<{ mainsnak?: { datavalue?: { value?: string } } }>;
   };
-  sitelinks?: Record<string, unknown>;
+  sitelinks?: Record<string, { title?: string } | undefined>;
+}
+
+function resolveEntityUrl(
+  id: string,
+  sitelinks: WikidataEntityRaw["sitelinks"]
+): string {
+  const esTitle = sitelinks?.eswiki?.title;
+  if (esTitle) {
+    return `https://es.wikipedia.org/wiki/${encodeURIComponent(esTitle.replace(/ /g, "_"))}`;
+  }
+  const enTitle = sitelinks?.enwiki?.title;
+  if (enTitle) {
+    return `https://en.wikipedia.org/wiki/${encodeURIComponent(enTitle.replace(/ /g, "_"))}`;
+  }
+  const itTitle = sitelinks?.itwiki?.title;
+  if (itTitle) {
+    return `https://it.wikipedia.org/wiki/${encodeURIComponent(itTitle.replace(/ /g, "_"))}`;
+  }
+  return `https://www.wikidata.org/wiki/${id}`;
 }
 
 interface WikidataEntitiesResponse {
@@ -121,7 +140,7 @@ export async function searchWikidata(
           ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(photoFile)}?width=400`
           : null,
         coords,
-        url: `https://www.wikidata.org/wiki/${hit.title}`,
+        url: resolveEntityUrl(hit.title, ent.sitelinks),
       },
       needsTranslation,
     });
