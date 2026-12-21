@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { isValidSurnameInput, normalizeText, parseSurname } from "./surname";
+import {
+  buildEnieVariants,
+  isValidSurnameInput,
+  normalizeSurnameInput,
+  normalizeText,
+  parseSurname,
+  safeDecodeSlugSegment,
+  toAsciiFallbackQuery,
+  toSurnameSlug,
+} from "./surname";
 
 describe("parseSurname", () => {
   it("parsea apellidos simples como Ghelfi y Borges", () => {
@@ -22,6 +31,15 @@ describe("parseSurname", () => {
     const borges = parseSurname("BORGES");
     expect(borges?.slug).toBe("borges");
     expect(borges?.displayName).toBe("Borges");
+  });
+
+  it("no matchea apellidos compuestos unidos por guion (Sarmiento-Suárez)", () => {
+    const sarmiento = parseSurname("Sarmiento");
+    expect(sarmiento?.exactRegex.test(normalizeText("Domingo Faustino Sarmiento"))).toBe(true);
+    expect(sarmiento?.exactRegex.test(normalizeText("Sarmiento (Chubut)"))).toBe(true);
+    expect(sarmiento?.exactRegex.test(normalizeText("Rodrigo Sarmiento-Suárez"))).toBe(false);
+    expect(sarmiento?.exactRegex.test(normalizeText("Suárez-Sarmiento"))).toBe(false);
+    expect(sarmiento?.exactRegex.test(normalizeText("Sarmiento-Suárez-Lopez"))).toBe(false);
   });
 
   it("normaliza tildes manteniendo displayName correcto (Pérez)", () => {
@@ -78,5 +96,64 @@ describe("parseSurname", () => {
     expect(parseSurname("De la Rosa Perez")).toBeNull();
     expect(parseSurname("---")).toBeNull();
     expect(isValidSurnameInput("a".repeat(31))).toBe(false);
+  });
+
+  it("preserva la ñ y separa Muñoz de Munos y Munoz", () => {
+    const munozEnie = parseSurname("Muñoz");
+    const munos = parseSurname("Munos");
+    const munozAscii = parseSurname("Munoz");
+
+    expect(munozEnie?.slug).toBe("muñoz");
+    expect(munozEnie?.displayName).toBe("Muñoz");
+    expect(munozEnie?.queryPlain).toBe("muñoz");
+
+    expect(munos?.slug).toBe("munos");
+    expect(munozAscii?.slug).toBe("munoz");
+    expect(munozEnie?.slug).not.toBe(munozAscii?.slug);
+    expect(munozEnie?.slug).not.toBe(munos?.slug);
+
+    expect(munozEnie?.exactRegex.test(normalizeText("Juan Muñoz"))).toBe(true);
+    expect(munozEnie?.exactRegex.test(normalizeText("Juan Munos"))).toBe(false);
+    expect(munozEnie?.exactRegex.test(normalizeText("Juan Munoz"))).toBe(false);
+  });
+
+  it("normaliza García y garcia al mismo slug determinista conservando displayName", () => {
+    const garciaTilde = parseSurname("García");
+    const garciaPlain = parseSurname("garcia");
+
+    expect(garciaTilde?.slug).toBe("garcia");
+    expect(garciaTilde?.displayName).toBe("García");
+    expect(garciaPlain?.slug).toBe("garcia");
+    expect(garciaPlain?.displayName).toBe("Garcia");
+    expect(toSurnameSlug("  GARCÍA  ")).toBe("garcia");
+  });
+
+  it("normaliza NFC vs NFD y espacios múltiples sin destruir la ñ", () => {
+    const nfc = "Mu\u00F1oz";
+    const nfd = "Mun\u0303oz";
+
+    expect(normalizeSurnameInput(`   ${nfd}   `)).toBe(nfc);
+    expect(toSurnameSlug(nfc)).toBe("muñoz");
+    expect(toSurnameSlug(nfd)).toBe("muñoz");
+    expect(parseSurname("  De   la   Peña  ")).toMatchObject({
+      slug: "de-la-peña",
+      displayName: "De la Peña",
+      queryPlain: "de la peña",
+    });
+  });
+
+  it("genera consulta de fallback ASCII únicamente para APIs que exigen ASCII", () => {
+    expect(toAsciiFallbackQuery("Muñoz")).toBe("munoz");
+    expect(toAsciiFallbackQuery("De la Peña")).toBe("de la pena");
+    expect(toAsciiFallbackQuery("Barañao")).toBe("baranao");
+    expect(toAsciiFallbackQuery("García")).toBe("garcia");
+  });
+
+  it("decodifica segmentos URL con ñ de forma segura y construye variantes con ñ", () => {
+    expect(safeDecodeSlugSegment("mu%C3%B1oz")).toBe("muñoz");
+    expect(safeDecodeSlugSegment("%E0%A4%A")).toBe("%E0%A4%A");
+    expect(buildEnieVariants("munoz")).toEqual(["muñoz"]);
+    expect(buildEnieVariants("muñoz")).toEqual([]);
+    expect(buildEnieVariants("borges")).toEqual([]);
   });
 });

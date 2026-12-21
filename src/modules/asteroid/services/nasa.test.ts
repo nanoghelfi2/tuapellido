@@ -92,4 +92,38 @@ describe("searchNasaAsteroids", () => {
     const res = await searchNasaAsteroids(surname);
     expect(res).toEqual({ total: 0, featured: null, others: [] });
   });
+
+  it("consulta primero con ñ intacta y usa fallback ASCII etiquetado solo si falla", async () => {
+    const surname = parseSurname("Muñoz")!;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(mockJsonResponse(404, { message: "not found" }))
+      .mockResolvedValueOnce(
+        mockJsonResponse(200, {
+          object: { fullname: "9999 Munoz (1995 AA)", des: "9999" },
+          orbit: {
+            elements: [
+              { name: "a", value: "2.4" },
+              { name: "e", value: "0.09" },
+              { name: "per", value: "1350" },
+            ],
+          },
+          phys_par: [],
+        })
+      );
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await searchNasaAsteroids(surname);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      encodeURIComponent("*muñoz*")
+    );
+    expect(String(fetchMock.mock.calls[1][0])).toContain(
+      encodeURIComponent("*munoz*")
+    );
+    expect(res.total).toBe(1);
+    expect(res.usedAsciiFallback).toBe(true);
+    expect(res.featured?.pdes).toBe("9999");
+  });
 });

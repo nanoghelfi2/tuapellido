@@ -1,5 +1,9 @@
 import { fetchJson } from "@/lib/http";
 import { matchesExactSurname } from "@/lib/rules/filters";
+import {
+  createExactWordRegex,
+  toAsciiFallbackQuery,
+} from "@/lib/rules/surname";
 import type { NasaAsteroid, ParsedSurname } from "@/types/dossier";
 
 interface NasaSbdbResponse {
@@ -19,6 +23,7 @@ export interface NasaServiceResult {
   total: number;
   featured: NasaAsteroid | null;
   others: Array<{ name: string; pdes: string }>;
+  usedAsciiFallback?: boolean;
 }
 
 function parseAsteroidDetails(
@@ -121,14 +126,62 @@ async function querySbdbTerm(
   return { total: 0, featured: null, others: [] };
 }
 
+export async function fetchAsteroidByPdes(
+  pdes: string,
+  fallbackName?: string
+): Promise<NasaAsteroid | null> {
+  const cleanPdes = pdes.trim();
+  if (!cleanPdes) return null;
+
+  const detailUrl = `https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=${encodeURIComponent(cleanPdes)}&phys-par=1`;
+  const detailRes = await fetchJson<NasaSbdbResponse>(detailUrl);
+  if (!detailRes.ok || !detailRes.data) return null;
+
+  return parseAsteroidDetails(
+    detailRes.data,
+    fallbackName || cleanPdes,
+    cleanPdes
+  );
+}
+
 export async function searchNasaAsteroids(
   surname: ParsedSurname
 ): Promise<NasaServiceResult> {
   const primary = await querySbdbTerm(surname.queryPlain, surname.exactRegex);
-  if (primary.total > 0 || !surname.isCompound) {
+  if (primary.total > 0) {
     return primary;
   }
 
-  // En apellidos compuestos, los asteroides suelen omitir espacios (ej. Delacruz)
-  return querySbdbTerm(surname.queryCompact, surname.exactRegex);
+  if (surname.isCompound) {
+    // En apellidos compuestos, los asteroides suelen omitir espacios (ej. Delacruz)
+    const compact = await querySbdbTerm(
+      surname.queryCompact,
+      surname.exactRegex
+    );
+    if (compact.total > 0) {
+      return compact;
+    }
+  }
+
+  // Fallback ASCII estricto únicamente si el término contiene caracteres no-ASCII (ej. ñ)
+  const asciiPlain = toAsciiFallbackQuery(surname.queryPlain);
+  if (asciiPlain && asciiPlain !== surname.queryPlain) {
+    const asciiRegex = createExactWordRegex(asciiPlain);
+    const asciiPrimary = await querySbdbTerm(asciiPlain, asciiRegex);
+    if (asciiPrimary.total > 0) {
+      return { ...asciiPrimary, usedAsciiFallback: true };
+    }
+
+    if (surname.isCompound) {
+      const asciiCompact = toAsciiFallbackQuery(surname.queryCompact);
+      if (asciiCompact && asciiCompact !== asciiPlain) {
+        const asciiCompactRes = await querySbdbTerm(asciiCompact, asciiRegex);
+        if (asciiCompactRes.total > 0) {
+          return { ...asciiCompactRes, usedAsciiFallback: true };
+        }
+      }
+    }
+  }
+
+  return { total: 0, featured: null, others: [] };
 }

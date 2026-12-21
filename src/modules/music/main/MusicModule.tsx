@@ -5,9 +5,10 @@ import type { MusicTrack } from "@/types/dossier";
 
 export interface MusicModuleProps {
   tracks: MusicTrack[];
+  fullWidth?: boolean;
 }
 
-export function MusicModule({ tracks }: MusicModuleProps) {
+export function MusicModule({ tracks, fullWidth = false }: MusicModuleProps) {
   if (tracks.length === 0) {
     return null;
   }
@@ -15,6 +16,7 @@ export function MusicModule({ tracks }: MusicModuleProps) {
   return (
     <BentoCard
       variant="audio"
+      fullWidth={fullWidth}
       title="Música"
       badge={
         <Badge variant="neutral">

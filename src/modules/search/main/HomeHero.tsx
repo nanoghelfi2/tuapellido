@@ -1,62 +1,89 @@
 import Link from "next/link";
-import { Badge, PageContainer, Wordmark } from "@/components";
+import { Badge, Navbar, PageContainer } from "@/components";
 import { Sparkles } from "@/components/icons";
+import type { DossierLinkItem } from "@/lib/dossier";
 import { SearchForm } from "@/modules/search/components/SearchForm";
+import { SurpriseMeChip } from "@/modules/search/components/SurpriseMeChip";
 
-const EXAMPLE_SURNAMES = [
+const CURATED_SURNAMES = [
   { label: "Borges", slug: "borges" },
-  { label: "Ghelfi", slug: "ghelfi" },
-  { label: "De la Cruz", slug: "de-la-cruz" },
-  { label: "Curie", slug: "curie" },
+  { label: "García", slug: "garcia" },
+  { label: "Muñoz", slug: "muñoz" },
+  { label: "Cortázar", slug: "cortazar" },
+  { label: "Barañao", slug: "barañao" },
+  { label: "Sarmiento", slug: "sarmiento" },
 ] as const;
 
-export function HomeHero() {
+export interface HomeHeroProps {
+  recentlyIndexed?: DossierLinkItem[];
+}
+
+export function HomeHero({ recentlyIndexed = [] }: HomeHeroProps) {
+  const curatedSlugs = new Set<string>(CURATED_SURNAMES.map((item) => item.slug));
+  const recentFiltered = recentlyIndexed.filter(
+    (item) => !curatedSlugs.has(item.slug)
+  );
+
   return (
-    <main className="flex min-h-screen flex-col justify-between">
-      <PageContainer className="flex flex-1 flex-col items-center justify-center py-16 text-center sm:py-24">
-        <div className="mb-6">
-          <Wordmark size="lg" asLink={false} />
-        </div>
+    <div className="flex min-h-screen flex-col">
+      <Navbar />
 
-        <Badge variant="accent" className="mb-5 gap-1.5">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>Expediente global · 9 fuentes en vivo</span>
-        </Badge>
+      <main className="flex flex-1 flex-col">
+        <PageContainer className="flex flex-1 flex-col items-center text-center py-14 sm:py-30">
+          <Badge variant="accent" className="mb-5 gap-1.5">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Archivo abierto de apellidos</span>
+          </Badge>
 
-        <h1 className="heading-hero max-w-3xl text-balance">
-          Descubrí dónde aparece tu apellido en el universo
-        </h1>
+          <h1 className="heading-hero max-w-3xl text-balance">
+            Descubrí dónde aparece tu apellido en el universo
+          </h1>
 
-        <p className="body-text mt-4 max-w-xl text-balance">
-          Cruzamos mapas del mundo, asteroides de la NASA, personas destacadas,
-          papers científicos, especies biológicas, museos, libros, series y
-          música en segundos.
-        </p>
+          <p className="body-text mt-4 max-w-2xl text-balance">
+            Expedientes de apellidos cruzando biografías, libros, arte, ciencia,
+            tv y series, mapas y asteroides catalogados.
+          </p>
 
-        <div className="mt-8 flex w-full justify-center">
-          <SearchForm variant="hero" />
-        </div>
+          <div className="mt-8 flex w-full justify-center">
+            <SearchForm variant="hero" />
+          </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <span className="meta-text mr-1">Probá con:</span>
-          {EXAMPLE_SURNAMES.map((item) => (
-            <Link
-              key={item.slug}
-              href={`/${item.slug}`}
-              className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-xs font-medium text-text-secondary transition hover:border-indigo-bright/60 hover:text-text-primary"
+          <div className="mt-7 flex flex-col items-center gap-3">
+            <p className="meta-text">O explorá algunos expedientes curados:</p>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {CURATED_SURNAMES.map((item) => (
+                <Link
+                  key={item.slug}
+                  href={`/${encodeURIComponent(item.slug)}`}
+                  className="rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-xs font-medium text-text-secondary transition hover:border-indigo-bright/60 hover:text-text-primary"
+                >
+                  {item.label}
+                </Link>
+              ))}
+              <SurpriseMeChip />
+            </div>
+          </div>
+
+          {recentFiltered.length > 0 ? (
+            <nav
+              aria-label="Recientemente indexados"
+              className="mt-8 flex flex-col items-center gap-2.5"
             >
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      </PageContainer>
-
-      <footer className="border-t border-border-subtle py-5">
-        <PageContainer className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-          <span>tuapellido.fun — Expediente Curioso de Apellidos</span>
-          <span>Datos abiertos globales · Solo por curiosidad</span>
-        </PageContainer>
-      </footer>
-    </main>
+              <p className="meta-text">Recientemente indexados:</p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {recentFiltered.map((item) => (
+                  <Link
+                    key={item.slug}
+                    href={`/${encodeURIComponent(item.slug)}`}
+                    className="rounded-full border border-border-subtle/70 bg-surface/60 px-3 py-1 text-xs text-text-secondary transition hover:border-indigo-bright/50 hover:text-text-primary"
+                  >
+                    {item.displayName}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+          ) : null}
+        </PageContainer>      </main>
+    </div>
   );
 }

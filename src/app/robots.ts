@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
+import { getSiteUrl } from "@/lib/rules/seo";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://tuapellido.fun"
-).replace(/\/+$/, "");
+const SITE_URL = getSiteUrl();
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -10,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/preview/"],
+        disallow: ["/api/preview/", "/api/asteroid/"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

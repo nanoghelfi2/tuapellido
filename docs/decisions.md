@@ -31,7 +31,7 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 
 ## D-004 · Navbar limpio, sin logo fijo por ahora
 - **Fecha:** 2026-12-19
-- **Estado:** Vigente
+- **Estado:** Reemplazada por D-023
 - **Decisión:** Navbar con wordmark `tuapellido.fun` (`tuapellido` en `#FFFFFF`, `.fun` en `#A5B4FC`) + buscador + botón `Investigar`. Sin logo/isotipo.
 - **Motivo:** Pedido explícito del usuario, para mantener la barra limpia.
 
@@ -43,7 +43,7 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 
 ## D-006 · Mapa con CARTO Dark Matter por defecto
 - **Fecha:** 2026-12-19
-- **Estado:** Vigente
+- **Estado:** Reemplazada por D-025
 - **Decisión:** Leaflet con CARTO Dark Matter (`dark_all`) por defecto, switch a Esri World Imagery (satélite), atribución `© OpenStreetMap © CARTO`.
 - **Motivo:** Coherencia con el modo oscuro único (D-002).
 - **Consecuencias:** `WorldMap.tsx` se carga con `dynamic(..., { ssr: false })`.
@@ -151,7 +151,7 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 
 ## D-020 · Carga de Leaflet CSS y pines `circleMarker` en `WorldMap`
 - **Fecha:** 2026-12-19
-- **Estado:** Vigente
+- **Estado:** Reemplazada por D-025
 - **Decisión:** Importar `leaflet/dist/leaflet.css` únicamente dentro de `src/modules/places/components/WorldMap.tsx` (cargado vía `dynamic(..., { ssr: false })`) y renderizar los pines con `L.circleMarker` (`#F43F5E` con borde blanco) en lugar de los PNG por defecto de Leaflet.
 - **Motivo:** Evita cargar estilos de mapa en rutas que no lo usan (como Home) y elimina problemas de resolución de assets de íconos por defecto de Leaflet en Next.js/Turbopack.
 - **Consecuencias:** El mapa arranca bloqueado contra scroll accidental en móvil hasta que el usuario toca para interactuar, protegiendo la experiencia táctil.
@@ -168,3 +168,185 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 - **Estado:** Vigente
 - **Decisión:** Instalar `@vercel/analytics` y montar `<Analytics />` desde `@vercel/analytics/next` en `src/app/layout.tsx`.
 - **Motivo:** Métricas de tráfico sin cookies ni costo en Vercel Hobby (Fase 5 del spec).
+
+## D-023 · Logo oficial (`logoPage.png`) e isologo/favicon (`isologo.png`)
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente (reemplaza D-004)
+- **Decisión:** Incorporar `logoPage.png` en `public/logoPage.png` renderizado en `Wordmark` (`inline` a la izquierda del nombre en el `Navbar` y `stacked` arriba del nombre en `HomeHero`), e `isologo.png` como `src/app/icon.png` y `src/app/apple-icon.png` (reemplazando el `favicon.ico` por defecto).
+- **Motivo:** Identidad visual propia solicitada por el usuario.
+
+## D-024 · Slots adaptativos, fallback en cascada y `RULES_VERSION = 2`
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:** Agregar `SlotStatus<T>` (`exact | fallback | empty`) y `DossierSlots` en `src/types/dossier.ts`, implementar `resolveSlotFallback` / `resolveAsteroidSlot` / `resolveDossierSlots` como funciones puras en `src/lib/rules/slots.ts`, persistir `payload.slots` en Neon/ISR e incrementar `RULES_VERSION` a `2`. En `src/app/[slug]/page.tsx`, expandir automáticamente a `fullWidth` (`lg:col-span-2`) el último módulo de 1 columna cuando el total de módulos de 1 columna visibles es impar.
+- **Motivo:** Evitar huecos vacíos en la grilla Bento sin inventar datos ni recalcular estados en cliente.
+- **Actualización:** Se retiró el indicador sustituto "Densidad global y variantes" del slot de asteroide. Cuando NASA/JPL no tiene match, el slot queda `empty` y el módulo no se renderiza. La infraestructura genérica (`SlotStatus<T>`, `resolveSlotFallback` y el reacomodamiento de la grilla) se mantiene.
+- **Consecuencias:** Los expedientes ya cacheados con `rules_version = 1` se regeneran de forma transparente en su próxima visita, incorporando enlaces a Wikipedia y `payload.slots`.
+
+## D-025 · Migración del mapa a OpenFreeMap Dark con MapLibre GL JS
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente (reemplaza D-006 y D-020)
+- **Decisión:** Reemplazar `leaflet` + `@types/leaflet` + tiles de CARTO por `maplibre-gl` usando únicamente el estilo vectorial oscuro `dark` de **OpenFreeMap** (`https://tiles.openfreemap.org/styles/dark`), manteniendo la protección anti-trampa de scroll en móvil y el encuadre inicial automático de todos los puntos. Importar `maplibre-gl/dist/maplibre-gl.css` únicamente dentro de `WorldMap.tsx` (cargado con `dynamic(..., { ssr: false })`) y servir el worker en `public/maplibre-gl-worker.mjs`.
+- **Motivo:** Eliminar la fricción de cuentas/API keys de CARTO y usar mapas vectoriales gratuitos y open source (costo $0, sin API key ni límites).
+- **Consecuencias:** Se removieron `leaflet` y `@types/leaflet` de `package.json` y se instaló `maplibre-gl`. Los marcadores se renderizan como nodos DOM coral (`#F43F5E`) con borde blanco y popups construidos con DOM seguro.
+
+## D-026 · Header `bg-surface`, halo `.hero-ambient` en layout y Home con "Sorpréndeme"
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:**
+  - `Navbar` usa fondo `bg-surface/95` (`#15171C`) alineado al color de los contenedores de la referencia visual.
+  - Se aplica el halo radial `.hero-ambient` a nivel `RootLayout` (`overflow-x: clip` + `::before` acotado a la franja superior para no romper `position: sticky`).
+  - La Home incorpora `<Navbar />` sin buscador, elimina el wordmark duplicado del body, actualiza el chip y subtítulo y agrega chips de ejemplo (`Borges`, `García`, `Cortázar`, `Barañao`, `Sarmiento`) más el botón `Sorpréndeme` respaldado por una semilla curada (`src/modules/search/application/surprisePool.ts`) con historial de sesión sin repetición en `sessionStorage` y `router.prefetch` para aprovechar ISR.
+- **Motivo:** Coherencia visual entre Home y expedientes, mejor jerarquía con el halo ambiental y una primera impresión curada al explorar apellidos aleatorios sin caer en expedientes vacíos.
+
+## D-027 · Apellidos con guion no matchean sus partes y `RULES_VERSION = 3`
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:** `createExactWordRegex` (`src/lib/rules/surname.ts`) deja de usar `\b` y pasa a exigir que el término no esté pegado a letras/dígitos ni a un guion seguido de letra (`(?<!\p{L}-)` y `(?!-\p{L})`), con flags `iu`. Así, "Sarmiento" no matchea "Sarmiento-Suárez" ni "Suárez-Sarmiento". Se sube `RULES_VERSION` a `3` en `src/lib/rules/config.ts`.
+- **Motivo:** Crossref asociaba los papers de Rodrigo Sarmiento-Suárez (GBD, The Lancet, ~43.000 citas sumadas) al apellido Sarmiento. El guion era tratado como separador de palabra por `\b`.
+- **Consecuencias:**
+  - Los expedientes cacheados con `rules_version = 2` se regeneran al visitarlos.
+  - Un apellido compuesto con guion ya no aparece al buscar una de sus partes (ej. "Lopez" no matchea "García-López"). Es intencional: se trata como apellido distinto.
+  - Los apellidos con espacio (ej. "Sarmiento Suárez") siguen matcheando como antes.
+  - `docs/reference/test-apellido.mjs` conserva el regex original con `\b`. Es el script de referencia de pruebas locales y no forma parte de la app.
+
+## D-028 · Gradiente en la tarjeta de música
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:** La tarjeta `variant="audio"` de `BentoCard` pasa de `bg-audio` plano a la clase `bg-audio-card`. Mantiene el base `--bg-audio` (`#0B1914`) y le suma el token `--gradient-audio-card` (definido en `src/styles/variables.css`): glow esmeralda `#34D399` arriba a la derecha y teal `#14B8A6` abajo a la izquierda, desvaneciéndose al base. Sigue el mismo patrón que `bg-space-card`.
+- **Motivo:** Dar más profundidad y vida al verde, que se veía plano. Se mantiene el modo oscuro único (D-002) y la paleta base.
+- **Consecuencias:** Solo cambia la tarjeta de música. `design-system.md` y la spec se actualizaron para reflejar el gradiente.
+
+## D-029 · Preservación de la `ñ` en slugs canónicos y fallback ASCII etiquetado
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:** Separar en `src/lib/rules/surname.ts` la normalización visible (`normalizeSurnameInput`, NFC), el slug canónico (`toSurnameSlug`, NFC + minúsculas removiendo tildes vocálicas `á/é/í/ó/ú/ü` pero preservando `ñ` intacta) y la consulta ASCII estricta (`toAsciiFallbackQuery`, `ñ` -> `n`). Decodificar `[slug]` con `safeDecodeSlugSegment` y ejecutar un único `permanentRedirect` (308) determinista sin cascadas hacia el slug canónico. Consultar APIs externas primero con `ñ` intacta; cuando NASA/JPL no devuelva match con `ñ`, permitir `toAsciiFallbackQuery` únicamente como fallback etiquetado (`status: "fallback"` en `DossierSlots.asteroid`, nunca `"exact"`). Ofrecer sugerencia discreta (*"¿Quisiste decir Muñoz?"*) vía `findEnieSuggestion` sin fusionar `/munoz` con `/muñoz`.
+- **Motivo:** Evitar colisiones de URL, caché ISR y Neon entre apellidos distintos (`Muñoz` vs `Munoz`/`Munos`) y respetar la grafía real del español.
+- **Consecuencias:** `/munoz` y `/muñoz` conviven como expedientes independientes; `/García` o `/GARCIA` redirigen 308 directamente a `/garcia`; GBIF latiniza la base con `toAsciiFallbackQuery` para epítetos binomiales.
+
+## D-030 · Plan SEO Fase 1: `isIndexableDossier`, JSON-LD limpio, `updatedAt` en sitemap y Home sin humo
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:**
+  - Implementar la regla pura `isIndexableDossier` en `src/lib/rules/seo.ts`: exige `totalHits > 0`, al menos un módulo con `status === "exact"` (descartando expedientes 100% fallback) y señal real mínima (2+ módulos `exact`, o `totalHits >= 3`, o 1 hallazgo exacto de alto valor). Aplicarla tanto en `generateMetadata` (`noindex, follow`) como en `src/app/sitemap.ts`.
+  - Agregar columna `updatedAt` en `src/lib/db/schema.ts` para emitir `lastModified` real en `sitemap.ts` (con `revalidate = 3600` y deduplicación por `Set`) y `dateModified` en JSON-LD.
+  - Endurecer `src/app/robots.ts` (`disallow: ["/api/preview/", "/api/asteroid/"]`) y emitir `X-Robots-Tag: noindex, noimageindex` en `/api/card/[slug]`.
+  - Completar metadata global en `src/app/layout.tsx` (sin meta tag `keywords`), mantener el Home sobrio con el `<h1>` minimalista y reemplazar cualquier ranking de popularidad no verificado por una selección curada + "Recientemente indexados" reales desde Neon.
+  - Emitir JSON-LD seguro vía `src/components/seo/JsonLd.tsx`: `WebSite` (`SearchAction`) + `Organization` en Home, y `BreadcrumbList` + `CollectionPage` en `[slug]`. Se excluye `FAQPage` automático de Fase 1 y se posterga el directorio `/apellidos/[letra]` para Fase 2.
+- **Motivo:** Proteger el crawl budget de Google frente a thin content o fallbacks genéricos, evitar señales de popularidad inventadas y consolidar una base SEO técnica medible antes de escalar hubs en Fase 2.
+- **Consecuencias:** Requiere aplicar la columna `updated_at` en Neon (`npm run db:push`) en el próximo despliegue; se agregan tests unitarios en `src/lib/rules/seo.test.ts` y `src/lib/rules/surname.test.ts`.
+
+## D-031 · `RULES_VERSION = 4`, limpieza de caché y sugerencia de Muñoz
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente (actualiza D-027 en cuanto a la versión de reglas)
+- **Decisión:**
+  - Subir `RULES_VERSION` de `3` a `4` en `src/lib/rules/config.ts`. Los expedientes guardados con versión anterior se ignoran en la lectura de caché y se regeneran en la próxima visita.
+  - La tabla `dossiers` se vació manualmente en Neon antes del deploy de esta versión.
+  - La sugerencia entre `ñ` y no-`ñ` se mantiene como enlace discreto, con texto "También existe el expediente de {displayName}". No fusiona ni redirige expedientes: `/munoz` y `/muñoz` siguen siendo independientes.
+- **Motivo:** Eliminar filas generadas con la lógica que convertía `ñ` en `n` y las consultas ASCII previas, sin esperar a que cada expediente caduque. El texto anterior ("¿Quisiste decir?") sugería un error de tipeo, y `Muñoz` y `Munoz` son apellidos distintos para el producto.
+- **Consecuencias:** Las páginas ya generadas por ISR pueden mostrar metadata vieja hasta que el deploy las regenere o expiren (24 h). Si una visita previa al deploy guardó filas con versión 3, se ignoran y se sobrescriben al visitarlas.
+
+## D-032 · Página `/apellidos`, footer global e imagen OG de la home
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:**
+  - Nueva ruta `src/app/apellidos/page.tsx` con `revalidate = 3600`. Lista un enlace por cada expediente que pasa `isIndexableDossier`, obtenido con `getIndexableDossiers()` en `src/lib/dossier.ts`. Tiene metadata propia, canonical `/apellidos` e indexación habilitada.
+  - `/apellidos` se agrega a `src/app/sitemap.ts` con `changeFrequency: "daily"`.
+  - Nuevo componente `src/components/layout/SiteFooter.tsx` montado en `src/app/layout.tsx`, con un enlace a `/apellidos`. Se quita el footer duplicado de `HomeHero`.
+  - Imagen OG de la home generada con `next/og` en `src/app/opengraph-image.tsx` (1200x630), declarada en `openGraph` y `twitter` de `src/app/layout.tsx`.
+- **Motivo:** Dar a Google un camino de enlaces hacia todos los expedientes indexables sin depender del sitemap, y que la home se vea bien al compartirla en redes.
+- **Consecuencias:** Cuando la lista crezca mucho, se particiona en `/apellidos/[letra]` (hub alfabético, Fase 2). Si no hay expedientes indexables, la página muestra un estado vacío y se mantiene indexable (`robots: index, follow`).
+
+## D-033 · Pack de Stories: gradiente `.hero-ambient`, portada de solo resumen, música y empaquetado anti-vacío
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:**
+  - Aplicar en todas las placas de Stories (`src/modules/share/components/storySlides.tsx`) el gradiente dual azul/rojo de `.hero-ambient` sobre `#0B0C0F` (y los gradientes propios `.bg-audio-card` / `.bg-space-card` para Música y Asteroide).
+  - Simplificar la placa 1 (`cover`) a un resumen puro: apellido grande centrado + todas las placas de resultados encontrados apiladas verticalmente con ícono SVG y contador (en el mismo orden de `MetricsBar`).
+  - Incorporar Música (Deezer con portadas), Especies (GBIF) y TV (TVMaze) al plan de Stories (`src/types/story.ts`, `src/lib/rules/storyPack.ts`), con IDs `cover`, `slide-2`..`slide-5`.
+  - Implementar empaquetado dinámico por peso vertical (`packCandidatesIntoSlides`) que junta módulos con pocos datos en una misma placa y expande automáticamente la densidad cuando una sección queda sola, evitando placas medio vacías.
+- **Motivo:** Alinear visualmente las Stories con la web, evitar huecos vacíos en apellidos con pocos datos en alguna categoría y asegurar que módulos como Música aparezcan en el pack compartible.
+- **Consecuencias:** Los slides se reordenan y combinan dinámicamente según la riqueza real de cada apellido. Los tests en `storyPack.test.ts` y `ShareBar.test.tsx` cubren el nuevo contrato.
+
+## D-033 · Pack de Stories multi-slide (`1080×1920`) con pre-fetch seguro y modal de compartido
+- **Fecha:** 2026-12-19
+- **Estado:** Vigente
+- **Decisión:**
+  - Agregar tipos de pack en `src/types/story.ts` y selector puro `buildStoryPackPlan` en `src/lib/rules/storyPack.ts` para generar hasta 4 placas verticales `1080×1920`: `cover`, `people-places`, `culture` (libros + arte en convivencia explícita) y `science-cosmos` (papers + asteroide respetando `SlotStatus` y etiquetas `fallback`). Regla anti-vacío: cualquier slide sin datos suficientes se omite y los activos se renumeran.
+  - Extender `src/app/api/card/[slug]/route.tsx` para soportar `?format=story&slide=cover|people-places|culture|science-cosmos` conservando `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800` y `X-Robots-Tag: noindex, noimageindex`.
+  - Pre-fetchear imágenes externas en servidor vía `src/modules/share/services/storyImageLoader.ts` con `User-Agent`, timeout de 3 s, validación MIME y conversión a data URL base64, devolviendo `null` con fallback limpio si alguna imagen externa falla.
+  - Integrar `StoryPackModal` en `ShareBar` con vista previa en carrusel `snap-x` (`<img>` nativo, sin `next/image`), Web Share multi-archivo (`navigator.canShare({ files })` + `navigator.share({ files })`), descarga secuencial ordenada como fallback y botón de copiar enlace.
+- **Motivo:** Permitir compartir un expediente rico en varias placas coherentes para Instagram Stories manteniendo costo $0 (Satori server-side + caché HTTP), sin romper el render ante imágenes externas lentas o bloqueadas y ofreciendo una experiencia confiable en iOS, Android y Desktop.
+- **Consecuencias:** `src/app/[slug]/page.tsx` precalcula y envía únicamente `StorySlideDescriptor[]` (metadata liviana) a `ShareBar`. Las placas se generan bajo demanda en `/api/card/[slug]` y se cachean 24 h en CDN.
+
+## D-034 · Traducción ampliada a títulos de papers y nombres comunes de GBIF
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente. Modifica la regla de traducción de la spec (sección 5) y la regla de UI sobre títulos originales de papers (`.cursor/rules/tuapellido.mdc`, sección 4).
+- **Decisión:**
+  - La cascada de traducción (Gemini, Groq, OpenRouter) corre en un único batch `translateFieldsBatch` con claves namespaced: `wd:` (descripciones y ubicaciones de Wikidata), `cr:` (títulos de papers de Crossref, por DOI) y `gbif:` (nombre común en inglés de una especie, por key).
+  - Títulos de papers: se muestra el título traducido y se conserva el original en `titleOriginal`.
+  - GBIF: primero se busca el nombre común en español (`vernacularNames` con `language=spa`). Si no existe pero hay nombre en inglés, se traduce con la cascada.
+  - Los nombres científicos nunca se traducen ni se modifican.
+- **Motivo:** Pedido explícito del usuario. Los papers y las especies quedan más legibles en español sin perder la referencia original.
+- **Consecuencias:**
+  - Las traducciones quedan dentro de `payload` en Neon (TTL 30 días), así que un expediente cacheado no vuelve a llamar a los proveedores de traducción.
+  - `DossierPayload.meta.translationProvider` sigue indicando el proveedor del batch.
+  - Si la traducción falla, se conserva el texto original (fallback silencioso).
+
+## D-035 · Arte: AIC como primaria y Europeana y Smithsonian como complemento
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente
+- **Decisión:**
+  - Art Institute of Chicago (con IIIF) sigue siendo la fuente primaria.
+  - Si AIC devuelve menos de 3 obras (`ART_FALLBACK_THRESHOLD`), se consultan Europeana y Smithsonian Open Access en paralelo, dentro de la misma request, con timeout de 4 s cada una.
+  - Solo se aceptan imágenes con licencia CC0 o dominio público. Se deduplica por título, artista y año. El resultado se limita a 6 ítems (`ART_MAX_ITEMS`).
+  - Si falta `EUROPEANA_API_KEY` o `SMITHSONIAN_API_KEY`, ese proveedor devuelve lista vacía sin lanzar error.
+- **Motivo:** Enriquecer expedientes con pocas obras sin inflar la galería ni bloquear el ISR con fuentes lentas.
+- **Consecuencias:**
+  - Peor caso de latencia en frío: AIC (6 s) más el complemento (4 s), aproximadamente 10 s. Hay que validar el límite de duración de la función en Vercel Hobby.
+  - El timeout de 4 s de los complementos está dentro del límite de 6 s de la regla general.
+
+## D-036 · Libros: Open Library con complemento de Internet Archive
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente
+- **Decisión:** Open Library e Internet Archive se consultan en paralelo con `Promise.allSettled`. Internet Archive no requiere key y tiene timeout de 4 s. El resultado combinado se deduplica por título, autor y año y se limita a 6 ítems (`BOOKS_MAX_ITEMS`). La diversidad de 2 por autor sigue aplicando a Open Library.
+- **Motivo:** Más cobertura de libros sin inflar el Bento ni la slide combinada de Libros y Arte.
+- **Consecuencias:** Un libro de Internet Archive se etiqueta con `origin: "internet-archive"` y no cuenta como fuente primaria en el umbral de APIs caídas.
+
+## D-037 · Música: iTunes como complemento de Deezer
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente
+- **Decisión:**
+  - iTunes Search API se consulta solo si Deezer aporta menos de 3 pistas (`MUSIC_COMPLEMENT_THRESHOLD`).
+  - Las pistas de iTunes no tienen reproductor: la acción principal es el enlace a la tienda (`storeUrl`) y `hasPreview` queda en `false`.
+  - No se persiste ninguna URL de preview de iTunes, igual que con Deezer (regla de la sección 1 del `.mdc`).
+- **Motivo:** Más música por expediente y un enlace de compra útil, sin depender de URLs temporales de audio.
+- **Consecuencias:** El caché por slug guarda `trackId`, metadata y `storeUrl` dentro del payload.
+
+## D-038 · `RULES_VERSION = 5` y estado de origen por slot
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente (actualiza D-024 en cuanto al uso del estado `fallback`)
+- **Decisión:**
+  - Subir `RULES_VERSION` a `5` en `src/lib/rules/config.ts`. El payload cambia de forma (`origin` por ítem, `titleOriginal`, `matchedVariant`, `commonNameEs`, `storeUrl`), y los expedientes con versión anterior se regeneran al visitarlos.
+  - Cada slot calcula `mode` (`primary` | `fallback` | `merged`) y `sources` a partir del origen de sus ítems. `merged` conserva el estado `exact` porque cada ítem sí matchea el apellido. `fallback` se usa solo cuando la fuente primaria no aporta nada y el resultado viene de un complemento etiquetado.
+  - El asteroide NASA/JPL no cambia: solo puede ser `exact` o `empty`.
+  - Para el umbral de 4 o más APIs caídas solo cuentan las fuentes primarias. Los complementos fallidos no bloquean la persistencia.
+- **Motivo:** Que la UI y las Stories puedan rotular el origen de cada dato sin mentir sobre el tipo de match.
+- **Consecuencias:** Los expedientes con `rules_version = 4` se ignoran en la lectura de caché y se regeneran en la próxima visita.
+
+## D-039 · Actualización de modelos de traducción (`gemini-3.5-flash-lite` y `openai/gpt-oss-20b`)
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente
+- **Decisión:** Actualizar en `src/lib/ai/translate.ts` el modelo de Gemini de `gemini-2.5-flash` (con `thinkingBudget: 0`) a `gemini-3.5-flash-lite` (sin `thinkingConfig`), y el modelo de Groq de `llama-3.1-8b-instant` a `openai/gpt-oss-20b`.
+- **Motivo:** Ambos modelos anteriores devolvían `404` por deprecación/retiro en sus proveedores, haciendo que la cascada cayera en `provider: "none"` y dejara títulos de papers y descripciones sin traducir.
+- **Consecuencias:** Ambos proveedores responden en ~900 ms con JSON válido. Los expedientes ya guardados con `provider: "none"` pueden limpiarse con `npm run db:clear -- <apellido>` para regenerarlos traducidos.
+
+## D-040 · Vista previa bajo demanda para pistas de iTunes (`/api/preview/itunes/[id]`)
+- **Fecha:** 2026-12-20
+- **Estado:** Vigente (actualiza D-037 en cuanto a reproducción de pistas de iTunes)
+- **Decisión:**
+  - Guardar el ID numérico original de iTunes en `MusicTrack.itunesTrackId` (nunca la `previewUrl`) y marcar `hasPreview: Boolean(track.previewUrl)`.
+  - Obtener el audio AAC de 30 s bajo demanda al tocar Play mediante `/api/preview/itunes/[id]` (`itunes.apple.com/lookup?id=...&entity=song`, `Cache-Control: no-store`).
+  - Mantener siempre visible el enlace a la tienda (`storeUrl`, "Ver en tienda ↗" / "Tienda ↗") junto al reproductor.
+- **Motivo:** Permitir escuchar las pistas de iTunes directamente en la página sin violar la restricción de no persistir URLs temporales de audio en Neon, cumpliendo además con la redirección a la tienda de Apple/iTunes.
+- **Consecuencias:** `useDeezerPlayer` resuelve el endpoint según `origin` (`deezer` → `/api/preview/[id]`, `itunes` → `/api/preview/itunes/[id]`), manteniendo la regla de un solo audio sonando a la vez.

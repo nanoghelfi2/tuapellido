@@ -46,4 +46,5 @@ describe("AsteroidOrbitSvg & AsteroidModule", () => {
     expect(link).toHaveAttribute("href", ASTEROID.jplUrl);
     expect(link).toHaveAttribute("target", "_blank");
   });
+
 });

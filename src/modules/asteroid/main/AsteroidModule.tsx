@@ -1,7 +1,10 @@
+"use client";
+
+import { useState } from "react";
 import { Badge, BentoCard, ExternalLink, MetricChip, SubCard } from "@/components";
 import { Orbit } from "@/components/icons";
 import { AsteroidOrbitSvg } from "@/modules/asteroid/components/AsteroidOrbitSvg";
-import type { DossierPayload } from "@/types/dossier";
+import type { DossierPayload, NasaAsteroid, SlotStatus } from "@/types/dossier";
 
 function describeEccentricity(e: number): string {
   if (e < 0.08) return "Casi circular";
@@ -17,14 +20,54 @@ function formatSizeFact(diameterKm: number): string {
 
 export interface AsteroidModuleProps {
   nasa: DossierPayload["nasa"];
+  slot?: SlotStatus<NasaAsteroid>;
 }
 
-export function AsteroidModule({ nasa }: AsteroidModuleProps) {
-  if (!nasa.featured) {
+export function AsteroidModule({ nasa, slot }: AsteroidModuleProps) {
+  const featured = nasa.featured;
+  const [cache, setCache] = useState<Record<string, NasaAsteroid>>(() =>
+    featured ? { [featured.pdes]: featured } : {}
+  );
+  const [activePdes, setActivePdes] = useState<string>(featured?.pdes ?? "");
+  const [loadingPdes, setLoadingPdes] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  if (!featured) {
     return null;
   }
 
-  const asteroid = nasa.featured;
+  const asteroid = cache[activePdes] ?? featured;
+  const allCandidates = [
+    { name: featured.name, pdes: featured.pdes },
+    ...nasa.others,
+  ];
+
+  async function handleSelectAsteroid(pdes: string) {
+    if (pdes === activePdes || loadingPdes === pdes) return;
+    setErrorMessage(null);
+
+    if (cache[pdes]) {
+      setActivePdes(pdes);
+      return;
+    }
+
+    setLoadingPdes(pdes);
+    try {
+      const res = await fetch(`/api/asteroid/${encodeURIComponent(pdes)}`);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = (await res.json()) as NasaAsteroid;
+      setCache((prev) => ({ ...prev, [pdes]: data }));
+      setActivePdes(pdes);
+    } catch {
+      setErrorMessage(
+        "No pudimos cargar los datos orbitales de ese asteroide. Probá de nuevo."
+      );
+    } finally {
+      setLoadingPdes(null);
+    }
+  }
 
   return (
     <BentoCard
@@ -55,6 +98,11 @@ export function AsteroidModule({ nasa }: AsteroidModuleProps) {
               Órbita real calculada con los parámetros de la base de cuerpos
               menores de la NASA.
             </p>
+            {slot?.status === "fallback" && slot.note ? (
+              <p className="mt-2 rounded-lg border border-border-subtle bg-surface-elevated/60 px-3 py-1.5 text-xs text-text-secondary">
+                {slot.note}
+              </p>
+            ) : null}
           </div>
 
           {asteroid.diameterKm !== null ? (
@@ -97,12 +145,32 @@ export function AsteroidModule({ nasa }: AsteroidModuleProps) {
                 Otros asteroides encontrados ({nasa.total} en total):
               </p>
               <div className="flex flex-wrap gap-2">
-                {nasa.others.map((other) => (
-                  <Badge key={other.pdes} variant="neutral">
-                    {other.name}
-                  </Badge>
-                ))}
+                {allCandidates.map((item) => {
+                  const isActive = item.pdes === asteroid.pdes;
+                  const isLoading = loadingPdes === item.pdes;
+                  return (
+                    <button
+                      key={item.pdes}
+                      type="button"
+                      onClick={() => handleSelectAsteroid(item.pdes)}
+                      aria-pressed={isActive}
+                      disabled={isLoading}
+                      className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition ${
+                        isActive
+                          ? "border-accent-cyan/70 bg-accent-cyan/15 text-text-primary"
+                          : "border-border-subtle bg-surface-elevated text-text-secondary hover:border-accent-cyan/50 hover:text-text-primary"
+                      } disabled:opacity-60`}
+                    >
+                      {isLoading ? "Cargando..." : item.name}
+                    </button>
+                  );
+                })}
               </div>
+              {errorMessage ? (
+                <p role="alert" className="mt-2 text-xs text-accent-coral">
+                  {errorMessage}
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>

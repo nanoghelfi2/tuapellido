@@ -13,6 +13,7 @@ const ARTWORKS: ArtWork[] = [
     type: "Pintura",
     imageUrl: "https://example.test/art.jpg",
     url: "https://www.artic.edu/artworks/42",
+    origin: "aic",
   },
 ];
 

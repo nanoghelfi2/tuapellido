@@ -8,28 +8,95 @@ import {
 
 const ALLOWED_SURNAME_CHARS = /^[\p{L}\s'-]+$/u;
 const HAS_LETTER = /\p{L}/u;
+const ENIE_PLACEHOLDER = "\uE000";
 
 /**
- * Normaliza texto en NFD removiendo marcas diacríticas y pasando a minúsculas.
+ * Normaliza una entrada de apellido a NFC y limpia espacios múltiples/extremos
+ * sin destruir la letra ñ ni los caracteres Unicode válidos.
+ */
+export function normalizeSurnameInput(raw: string): string {
+  return raw.normalize("NFC").trim().replace(/\s+/g, " ");
+}
+
+/**
+ * Decodifica de forma segura un segmento de URL `[slug]` (ej. `%C3%B1` -> `ñ`).
+ */
+export function safeDecodeSlugSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
+ * Normaliza texto a NFC + minúsculas removiendo tildes vocálicas y diéresis
+ * (á/é/í/ó/ú/ü -> a/e/i/o/u), pero preservando intacta la letra ñ.
  */
 export function normalizeText(text: string): string {
   return text
+    .normalize("NFC")
+    .toLocaleLowerCase("es")
+    .replace(/ñ/g, ENIE_PLACEHOLDER)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replaceAll(ENIE_PLACEHOLDER, "ñ");
+}
+
+/**
+ * Convierte un apellido en su slug canónico en NFC + minúsculas, removiendo
+ * tildes vocálicas pero preservando la ñ (ej. "Muñoz" -> "muñoz", "García" -> "garcia").
+ */
+export function toSurnameSlug(input: string): string {
+  const cleaned = normalizeSurnameInput(input);
+  return normalizeText(cleaned)
+    .replace(/['\s]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/**
+ * Genera una consulta ASCII estricta (removiendo tildes y convirtiendo ñ -> n).
+ * Uso exclusivo como fallback de consulta en APIs externas que exigen ASCII.
+ */
+export function toAsciiFallbackQuery(input: string): string {
+  return normalizeSurnameInput(input)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 }
 
 /**
+ * Genera variantes candidatas reemplazando una 'n' por 'ñ' para sugerir
+ * "¿Quisiste decir ...?" cuando un usuario busca un slug ASCII (ej. "munoz" -> ["muñoz"]).
+ */
+export function buildEnieVariants(slug: string, maxVariants = 6): string[] {
+  if (!slug || slug.includes("ñ") || !slug.includes("n")) {
+    return [];
+  }
+
+  const variants: string[] = [];
+  for (let i = 0; i < slug.length && variants.length < maxVariants; i += 1) {
+    if (slug[i] === "n") {
+      variants.push(`${slug.slice(0, i)}ñ${slug.slice(i + 1)}`);
+    }
+  }
+  return variants;
+}
+
+/**
  * Escapa caracteres especiales de RegExp y crea un matcher de palabra exacta
  * pensado para ejecutarse sobre texto previamente normalizado con normalizeText().
+ *
+ * Un apellido unido por guion a otro (ej. "Sarmiento-Suárez") se considera un
+ * apellido distinto: no matchea "Sarmiento" ni como primera ni como segunda parte.
  */
 export function createExactWordRegex(term: string): RegExp {
   const escaped = normalizeText(term).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`\\b${escaped}\\b`, "i");
-}
-
-function cleanWhitespace(raw: string): string {
-  return raw.trim().replace(/\s+/g, " ");
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}])(?<!\\p{L}-)${escaped}(?![\\p{L}\\p{N}])(?!-\\p{L})`,
+    "iu"
+  );
 }
 
 /**
@@ -39,7 +106,7 @@ function cleanWhitespace(raw: string): string {
  * - Máximo 3 palabras y al menos una letra
  */
 export function isValidSurnameInput(raw: string): boolean {
-  const cleaned = cleanWhitespace(raw);
+  const cleaned = normalizeSurnameInput(raw);
   if (
     cleaned.length < SURNAME_MIN_LENGTH ||
     cleaned.length > SURNAME_MAX_LENGTH
@@ -84,7 +151,7 @@ function formatDisplayWord(word: string, index: number): string {
  * Devuelve null si el input es inválido.
  */
 export function parseSurname(input: string): ParsedSurname | null {
-  const raw = cleanWhitespace(input);
+  const raw = normalizeSurnameInput(input);
   if (!isValidSurnameInput(raw)) {
     return null;
   }
@@ -95,12 +162,7 @@ export function parseSurname(input: string): ParsedSurname | null {
     .join(" ");
 
   const normalized = normalizeText(raw);
-
-  // Slug: letras ASCII y guiones, reemplazando espacios y apóstrofes por '-'
-  const slug = normalized
-    .replace(/['\s]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+  const slug = toSurnameSlug(raw);
 
   if (slug.length < SURNAME_MIN_LENGTH) {
     return null;

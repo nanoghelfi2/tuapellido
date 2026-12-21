@@ -6,6 +6,14 @@ Aplicación web que genera un expediente visual y compartible sobre cualquier ap
 
 ---
 
+## Rutas públicas de SEO
+
+- `/` (home), `/[slug]` (expediente, con redirect 308 al slug canónico y `ñ` preservada), `/apellidos` (índice de expedientes indexables).
+- `/sitemap.xml` y `/robots.txt` generados desde `src/app/sitemap.ts` y `src/app/robots.ts`.
+- Detalle de las decisiones en [`docs/decisions.md`](./docs/decisions.md) (D-029 a D-032).
+
+---
+
 ## Mapa de documentación
 
 Orden recomendado de lectura antes de generar código:

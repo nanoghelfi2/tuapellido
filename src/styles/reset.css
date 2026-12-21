@@ -32,4 +32,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--border-subtle) transparent;
   }
+  .maplibregl-ctrl-attrib {
+    display: none;
+  }
 }

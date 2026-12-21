@@ -1,18 +1,25 @@
-import { Badge, BentoCard, ExternalLink, SubCard } from "@/components";
+import { Badge, BentoCard, SourceTag } from "@/components";
 import { FlaskConical } from "@/components/icons";
+import { SOURCE_LABELS } from "@/lib/rules/config";
+import { SciencePapersList } from "@/modules/science/components/SciencePapersList";
 import type { DossierPayload } from "@/types/dossier";
 
 export interface ScienceModuleProps {
   science: DossierPayload["science"];
+  fullWidth?: boolean;
 }
 
-export function ScienceModule({ science }: ScienceModuleProps) {
+export function ScienceModule({
+  science,
+  fullWidth = false,
+}: ScienceModuleProps) {
   if (science.papers.length === 0) {
     return null;
   }
 
   return (
     <BentoCard
+      fullWidth={fullWidth}
       title="Ciencia y Papers"
       badge={
         <Badge variant="role" tone="indigo" className="gap-1.5">
@@ -22,11 +29,12 @@ export function ScienceModule({ science }: ScienceModuleProps) {
           </span>
         </Badge>
       }
+      headerRight={<SourceTag label={SOURCE_LABELS.crossref} />}
     >
       {science.topJournals.length > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          <span className="meta-text mr-1">Revistas destacadas:</span>
-          {science.topJournals.map((journal) => (
+        <div className="mb-3.5 flex flex-wrap items-center gap-1.5">
+          <span className="meta-text mr-1">Revistas:</span>
+          {science.topJournals.slice(0, 3).map((journal) => (
             <Badge key={journal} variant="role" tone="cyan">
               {journal}
             </Badge>
@@ -34,30 +42,7 @@ export function ScienceModule({ science }: ScienceModuleProps) {
         </div>
       ) : null}
 
-      <ul className="flex flex-col gap-2.5">
-        {science.papers.map((paper) => (
-          <li key={paper.doi}>
-            <SubCard className="flex flex-col gap-2">
-              <p className="text-sm font-semibold leading-snug text-text-primary">
-                {paper.title}
-              </p>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-                <span>
-                  {paper.author} · {paper.journal} ({paper.year})
-                </span>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono font-semibold text-indigo-bright text-tabular">
-                    {paper.citations.toLocaleString("es-AR")} citas
-                  </span>
-                  <ExternalLink href={paper.url} className="text-xs">
-                    DOI
-                  </ExternalLink>
-                </div>
-              </div>
-            </SubCard>
-          </li>
-        ))}
-      </ul>
+      <SciencePapersList papers={science.papers} />
     </BentoCard>
   );
 }

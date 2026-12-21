@@ -20,7 +20,7 @@ Consultá siempre `docs/tuapellido-fun-spec.md` como fuente única de verdad par
 - **NO usar `next/image` (`<Image>`)** para imágenes provenientes de APIs externas (Wikimedia, Open Library, Deezer, Art Institute, TVMaze). Usar siempre `<img>` nativo con `loading="lazy"` y `decoding="async"` para no agotar la cuota gratuita de Image Optimization de Vercel.
 - **Solo modo oscuro (sin modo claro ni toggles):** El producto usa un único tema oscuro fijo (canvas `#0B0C0F`, tarjetas `#15171C`, bordes `#27272A`, tarjeta espacial `#070B18`, reproductor `#0B1914`). NO agregar modo claro, toggles de tema ni reglas dependientes de `prefers-color-scheme`.
 - **NO usar `html2canvas`** ni librerías client-side para generar tarjetas de compartido. Las tarjetas `og` y `story` se generan exclusivamente en el servidor con `next/og` (`ImageResponse` / Satori), manteniendo contraste oscuro legible.
-- **NO cachear URLs temporales de audio de Deezer** en Neon. Guardar únicamente `trackId` y metadata; obtener el MP3 fresco bajo demanda vía `/api/preview/[id]` recién cuando el usuario toca Play.
+- **NO cachear URLs temporales de audio de Deezer** en Neon. Guardar únicamente `trackId` y metadata; obtener el MP3 fresco bajo demanda vía `/api/preview/[id]` recién cuando el usuario toca Play. Aplica igual a `previewUrl` de iTunes (D-037, D-040): solo se guarda `storeUrl` e `itunesTrackId`, y la vista previa se obtiene bajo demanda vía `/api/preview/itunes/[id]`.
 - **NO mezclar reglas de limpieza/matching dentro de los servicios HTTP.** Toda heurística, regex, lista negra de Q-IDs, diccionario OSM/GBIF y parser de apellidos vive en `src/lib/rules/` como funciones puras.
 
 ## 2. Next.js App Router y Rendimiento
@@ -34,20 +34,21 @@ Consultá siempre `docs/tuapellido-fun-spec.md` como fuente única de verdad par
 
 ## 3. Datos, APIs e IA
 - Respetar estrictamente las interfaces de `src/types/dossier.ts` (`ParsedSurname`, `DossierPayload`, `DossierHighlights`). No inventar ni renombrar propiedades.
-- Todos los servicios en `src/modules/<modulo>/services/` reciben `ParsedSurname` (no `string` crudo), se ejecutan en paralelo desde `src/lib/dossier.ts` con `Promise.allSettled` y tienen un timeout individual de **6 segundos** (`AbortSignal.timeout(6000)`).
-- Si fallan 4 o más APIs simultáneamente, renderizar el resultado parcial pero **NO** persistirlo en Neon con TTL de 30 días.
+- Todos los servicios en `src/modules/<modulo>/services/` reciben `ParsedSurname` (no `string` crudo), se ejecutan en paralelo desde `src/lib/dossier.ts` con `Promise.allSettled` y tienen un timeout individual de **6 segundos** (`AbortSignal.timeout(6000)`). Los complementos (Europeana, Smithsonian, Internet Archive, iTunes y nombres de GBIF) usan **4 segundos** (D-035 a D-037).
+- Si fallan 4 o más APIs **primarias** simultáneamente, renderizar el resultado parcial pero **NO** persistirlo en Neon con TTL de 30 días. Los complementos fallidos no cuentan (D-038).
 - Validar el caché de Neon comprobando tanto `expires_at > NOW()` como `rules_version === RULES_VERSION`.
-- Traducción: traducir en un solo batch JSON únicamente las descripciones de Wikidata faltantes en español (`!es`), siguiendo la cascada `Gemini (gemini-2.5-flash con thinkingBudget: 0)` → `Groq` → `OpenRouter` → fallback silencioso al texto original. Si falta una API key en `.env`, saltar ese proveedor sin lanzar error.
+- Traducción: traducir en un solo batch JSON las descripciones de Wikidata faltantes en español (`!es`), los títulos de papers de Crossref (`cr:`) y los nombres comunes de GBIF en inglés sin equivalente en español (`gbif:`) (D-034). Siguiendo la cascada `Gemini (gemini-3.5-flash-lite)` → `Groq (openai/gpt-oss-20b)` → `OpenRouter` → fallback silencioso al texto original. Si falta una API key en `.env`, saltar ese proveedor sin lanzar error. Los nombres científicos nunca se traducen.
 - Moderación: usar validación local + OpenAI `omni-moderation-latest` con timeout de 2,5 s y comportamiento *fail-open* si la API de OpenAI no responde.
 - Enviar siempre `User-Agent: TuApellidoFun/1.0 (+https://tuapellido.fun)` en Wikimedia, Art Institute of Chicago y Crossref (más `mailto` en Crossref).
 
 ## 4. UI / UX y Mobile-First
-- **Idioma de la UI:** Español neutro/rioplatense claro y cercano. Mantener títulos originales de canciones, libros, papers y nombres propios sin traducir.
+- **Idioma de la UI:** Español neutro/rioplatense claro y cercano. Mantener títulos originales de canciones, libros y nombres propios sin traducir. Los títulos de papers se muestran traducidos con el original en `titleOriginal` (D-034).
 - **Estética:** Editorial en grilla Bento, **solo modo oscuro** (canvas `#0B0C0F`, tarjetas `#15171C`, bordes `#27272A`, tarjeta espacial `#070B18`, reproductor `#0B1914`). Navbar limpio sin logo fijo por ahora (solo wordmark + buscador).
 - **Tipografía y contraste:** Sans-serif geométrica moderna vía `next/font` en toda la app (`Plus Jakarta Sans`, sin serifa en el layout principal) + `JetBrains Mono` para datos técnicos. Alto contraste: wordmark `#FFFFFF` con `.fun` en `#818CF8` / `#A5B4FC`, títulos `#FFFFFF`, descripciones y metadatos secundarios `#E2E8F0` / `#CBD5E1` (evitar grises apagados).
 - **Mapa Leaflet:** Usar **CARTO Dark Matter** (`dark_all`) por defecto, con switch a Satélite (Esri World Imagery) y atribución `© OpenStreetMap © CARTO`.
 - **Mobile-First:** Proteger el mapa contra la trampa de scroll en móvil (`280–320px`), usar carruseles `snap-x` para Personas, Arte, Libros y TV, y asegurar que solo suene un audio de Deezer a la vez.
 - **Archivos de referencia:** Al implementar las 9 APIs o el SVG de la NASA, portar fielmente la lógica validada en `docs/reference/test-apellido.mjs` y `docs/reference/asteroid-orbit-demo.html`.
+- **Slots adaptativos y fallback en cascada:** Calcular `DossierSlots` (`SlotStatus<T>` con `exact | fallback | empty`) en la capa pura `src/lib/rules/slots.ts` y persistirlo dentro de `DossierPayload` en Neon/ISR. El slot de asteroide NASA/JPL solo puede ser `exact` o `empty`: sin match no se muestra ningún indicador sustituto. El estado `fallback` se usa solo cuando la fuente primaria no aporta nada y el dato proviene de un complemento real y etiquetado con `origin` (Arte, Libros y Música, D-035 a D-038). Nunca se presenta como match exacto, y `mode` (`primary` | `fallback` | `merged`) se calcula a partir de los orígenes de los ítems. Si los módulos de 1 columna visibles en `BentoGrid` son impares, expandir el último a `lg:col-span-2` para evitar huecos vacíos.
 
 ## 5. Testing Obligatorio (Frontend y Backend)
 - **Suite única con Vitest:** `*.test.ts` corre en entorno `node` (backend/reglas) y `*.test.tsx` corre en entorno `jsdom` con React Testing Library + `@testing-library/user-event` + `@testing-library/jest-dom` (frontend).

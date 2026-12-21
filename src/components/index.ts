@@ -33,6 +33,8 @@ export type {
   MetricBarItem,
   MetricsBarProps,
 } from "@/components/ui/MetricsBar";
+export { SourceTag } from "@/components/ui/SourceTag";
+export type { SourceTagProps } from "@/components/ui/SourceTag";
 export { SubCard } from "@/components/ui/SubCard";
 export type { SubCardProps } from "@/components/ui/SubCard";
 export { Wordmark } from "@/components/ui/Wordmark";

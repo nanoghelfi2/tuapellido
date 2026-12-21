@@ -61,5 +61,7 @@ export async function searchDeezerMusic(
     album: track.album?.title || "",
     coverUrl: track.album?.cover_medium || track.album?.cover || null,
     hasPreview: Boolean(track.preview),
+    origin: "deezer" as const,
+    storeUrl: null,
   }));
 }

@@ -1,8 +1,37 @@
-export const RULES_VERSION = 1;
+import type { SourceOrigin } from "@/types/dossier";
+
+export const RULES_VERSION = 5;
 
 export const USER_AGENT = "TuApellidoFun/1.0 (+https://tuapellido.fun)";
 
 export const SERVICE_TIMEOUT_MS = 6000;
+
+/** Timeout de los conectores complementarios (Europeana, Smithsonian, IA, iTunes, nombres GBIF). D-035 a D-037 */
+export const COMPLEMENT_TIMEOUT_MS = 4000;
+
+/** Si AIC devuelve menos obras que esto, se consultan Europeana y Smithsonian (D-035). */
+export const ART_FALLBACK_THRESHOLD = 3;
+export const ART_MAX_ITEMS = 6;
+
+/** Tope final de libros combinados Open Library + Internet Archive (D-036). */
+export const BOOKS_MAX_ITEMS = 6;
+
+/** Si Deezer aporta menos pistas que esto, se consulta iTunes como complemento (D-037). */
+export const MUSIC_COMPLEMENT_THRESHOLD = 3;
+export const MUSIC_MAX_ITEMS = 8;
+
+/** Etiquetas legibles por fuente, usadas para rotular el origen de cada ítem. */
+export const SOURCE_LABELS: Record<SourceOrigin, string> = {
+  aic: "Art Institute of Chicago",
+  europeana: "Europeana",
+  smithsonian: "Smithsonian",
+  openlibrary: "Open Library",
+  "internet-archive": "Internet Archive",
+  deezer: "Deezer",
+  itunes: "iTunes",
+  gbif: "GBIF",
+  crossref: "Crossref",
+};
 
 export const MODERATION_TIMEOUT_MS = 2500;
 

@@ -108,6 +108,9 @@ describe("computeDossierHighlights", () => {
         kingdomLabel: "🐾 Animal",
         taxonomy: "Insecta",
         url: "https://www.gbif.org/species/1",
+        matchedVariant: "borgesi",
+        commonNameOriginal: null,
+        commonNameEs: null,
       },
     ];
 

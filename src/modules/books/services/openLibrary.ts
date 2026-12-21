@@ -63,5 +63,6 @@ export async function searchOpenLibraryBooks(
     coverUrl: book.cover_i
       ? `https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg`
       : null,
+    origin: "openlibrary" as const,
   }));
 }

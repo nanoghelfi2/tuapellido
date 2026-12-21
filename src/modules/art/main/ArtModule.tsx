@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, BentoCard, ExternalLink, SubCard } from "@/components";
+import { Badge, BentoCard, ExternalLink, SourceTag, SubCard } from "@/components";
 import { Palette, X } from "@/components/icons";
+import { SOURCE_LABELS } from "@/lib/rules/config";
 import type { ArtWork } from "@/types/dossier";
 
 export interface ArtModuleProps {
   artworks: ArtWork[];
+  fullWidth?: boolean;
 }
 
-export function ArtModule({ artworks }: ArtModuleProps) {
+export function ArtModule({ artworks, fullWidth = false }: ArtModuleProps) {
   const [selected, setSelected] = useState<ArtWork | null>(null);
 
   useEffect(() => {
@@ -30,58 +32,116 @@ export function ArtModule({ artworks }: ArtModuleProps) {
   return (
     <>
       <BentoCard
+        fullWidth={fullWidth}
         title="Museo y Arte"
         badge={
           <Badge variant="neutral">
             <Palette className="h-3.5 w-3.5" />
-            <span>{artworks.length} obras</span>
+            <span>
+              {artworks.length} {artworks.length === 1 ? "obra" : "obras"}
+            </span>
           </Badge>
         }
       >
-        <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0">
-          {artworks.map((work) => (
-            <SubCard
-              key={work.id}
-              className="flex w-[220px] shrink-0 snap-start flex-col justify-between gap-2.5 sm:w-auto"
+        {artworks.length === 1 ? (
+          <SubCard className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => setSelected(artworks[0])}
+              aria-label={`Ampliar ${artworks[0].title}`}
+              className="group flex w-full flex-col gap-3.5 text-left sm:flex-row sm:items-center sm:gap-4"
             >
-              <button
-                type="button"
-                onClick={() => setSelected(work)}
-                aria-label={`Ampliar ${work.title}`}
-                className="group block w-full text-left"
-              >
-                <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-[#23262F] p-2">
-                  {work.imageUrl ? (
-                    <img
-                      src={work.imageUrl}
-                      alt={work.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="max-h-full max-w-full rounded object-contain transition duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <span className="text-xs text-text-muted">Sin imagen</span>
-                  )}
-                </div>
-                <p className="mt-2 line-clamp-2 text-sm font-bold text-text-primary">
-                  {work.title}
-                </p>
-                <p className="meta-text mt-0.5 truncate">
-                  {work.artist} · {work.date}
-                </p>
-              </button>
-
-              <div className="flex items-center justify-between pt-1">
-                <span className="truncate text-[11px] text-text-muted">
-                  {work.type}
-                </span>
-                <ExternalLink href={work.url} className="shrink-0 text-xs">
-                  Museo
-                </ExternalLink>
+              <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-[#23262F] p-2 sm:w-44">
+                {artworks[0].imageUrl ? (
+                  <img
+                    src={artworks[0].imageUrl}
+                    alt={artworks[0].title}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-full max-w-full rounded object-contain transition duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="text-xs text-text-muted">Sin imagen</span>
+                )}
               </div>
-            </SubCard>
-          ))}
-        </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 text-sm font-bold leading-snug text-text-primary sm:text-[15px]">
+                  {artworks[0].title}
+                </p>
+                <p className="meta-text mt-1 truncate">
+                  {artworks[0].artist} · {artworks[0].date}
+                </p>
+                <p className="mt-1 truncate text-xs text-text-muted">
+                  {artworks[0].type}
+                </p>
+              </div>
+            </button>
+
+            <div className="flex items-center justify-between gap-2 border-t border-border-subtle/50 pt-2.5">
+              <SourceTag label={SOURCE_LABELS[artworks[0].origin]} />
+              <ExternalLink
+                href={artworks[0].url}
+                className="shrink-0 whitespace-nowrap text-xs"
+              >
+                Museo
+              </ExternalLink>
+            </div>
+          </SubCard>
+        ) : (
+          <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-1 lg:grid-cols-2">
+            {artworks.map((work) => (
+              <SubCard
+                key={work.id}
+                className="flex w-[220px] shrink-0 snap-start flex-col justify-between gap-2.5 sm:w-auto"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelected(work)}
+                  aria-label={`Ampliar ${work.title}`}
+                  className="group block w-full text-left"
+                >
+                  <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-[#23262F] p-2">
+                    {work.imageUrl ? (
+                      <img
+                        src={work.imageUrl}
+                        alt={work.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="max-h-full max-w-full rounded object-contain transition duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="text-xs text-text-muted">
+                        Sin imagen
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-sm font-bold text-text-primary">
+                    {work.title}
+                  </p>
+                  <p className="meta-text mt-0.5 truncate">
+                    {work.artist} · {work.date}
+                  </p>
+                </button>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <span className="truncate text-[11px] text-text-muted">
+                      {work.type}
+                    </span>
+                    <SourceTag label={SOURCE_LABELS[work.origin]} />
+                  </div>
+                  <ExternalLink
+                    href={work.url}
+                    className="shrink-0 whitespace-nowrap text-xs"
+                  >
+                    Museo
+                  </ExternalLink>
+                </div>
+              </SubCard>
+            ))}
+          </div>
+        )}
       </BentoCard>
 
       {selected ? (

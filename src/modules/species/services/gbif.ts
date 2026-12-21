@@ -1,9 +1,16 @@
 import { fetchJson } from "@/lib/http";
 import {
+  COMPLEMENT_TIMEOUT_MS,
   GBIF_BACKBONE_DATASET_KEY,
   GBIF_KINGDOM_LABELS,
 } from "@/lib/rules/config";
-import { normalizeText } from "@/lib/rules/surname";
+import {
+  findMatchedVariant,
+  pickEnglishVernacularName,
+  pickSpanishVernacularName,
+  type VernacularNameRaw,
+} from "@/lib/rules/enrichment";
+import { toAsciiFallbackQuery } from "@/lib/rules/surname";
 import type { GbifSpecies, ParsedSurname } from "@/types/dossier";
 
 interface GbifSearchResponse {
@@ -18,10 +25,17 @@ interface GbifSearchResponse {
   }>;
 }
 
+interface GbifVernacularResponse {
+  results?: VernacularNameRaw[];
+}
+
+const MAX_SPECIES = 6;
+
 export async function searchGbifSpecies(
   surname: ParsedSurname
 ): Promise<GbifSpecies[]> {
-  const base = surname.queryCompact.replace(/[^a-z]/g, "");
+  // La nomenclatura binomial científica usa caracteres ASCII latinizados
+  const base = toAsciiFallbackQuery(surname.queryCompact).replace(/[^a-z]/g, "");
   if (base.length < 3) return [];
 
   const withoutFinalVowel = base.replace(/[aeiou]$/, "");
@@ -50,16 +64,22 @@ export async function searchGbifSpecies(
     )
   );
 
-  const variantRegex = new RegExp(`\\b(${variants.join("|")})\\b`, "i");
   const seen = new Set<string>();
   const species: GbifSpecies[] = [];
 
   for (const res of responses) {
+    if (species.length >= MAX_SPECIES) break;
     if (!res.ok) continue;
     for (const sp of res.data?.results ?? []) {
       const scientificName = sp.canonicalName || sp.scientificName || "";
       if (!scientificName || seen.has(scientificName)) continue;
-      if (!variantRegex.test(normalizeText(scientificName))) continue;
+
+      // Rotula el origen del match con la variante latina que lo produjo (D-034)
+      const matchedVariant = findMatchedVariant(
+        toAsciiFallbackQuery(scientificName),
+        variants
+      );
+      if (!matchedVariant) continue;
 
       seen.add(scientificName);
       species.push({
@@ -71,11 +91,48 @@ export async function searchGbifSpecies(
           "Organismo",
         taxonomy: [sp.class, sp.order, sp.family].filter(Boolean).join(" › "),
         url: `https://www.gbif.org/species/${sp.key}`,
+        matchedVariant,
+        commonNameOriginal: null,
+        commonNameEs: null,
       });
 
-      if (species.length >= 6) return species;
+      if (species.length >= MAX_SPECIES) break;
     }
   }
 
-  return species;
+  return enrichWithVernacularNames(species);
+}
+
+async function fetchVernacularNames(key: number): Promise<VernacularNameRaw[]> {
+  const res = await fetchJson<GbifVernacularResponse>(
+    `https://api.gbif.org/v1/species/${key}/vernacularNames?limit=50`,
+    { timeoutMs: COMPLEMENT_TIMEOUT_MS }
+  );
+  if (!res.ok) return [];
+  return res.data?.results ?? [];
+}
+
+/**
+ * Completa nombres comunes: `commonNameEs` con el nombre nativo en español (`spa`)
+ * y `commonNameOriginal` con el nombre en inglés, que el orquestador traduce si no hay español.
+ * Nunca modifica el nombre científico. Si falla, deja los nombres en null.
+ */
+async function enrichWithVernacularNames(
+  species: GbifSpecies[]
+): Promise<GbifSpecies[]> {
+  const settled = await Promise.allSettled(
+    species.map((item) =>
+      item.key ? fetchVernacularNames(item.key) : Promise.resolve([])
+    )
+  );
+
+  return species.map((item, idx) => {
+    const result = settled[idx];
+    const names = result.status === "fulfilled" ? result.value : [];
+    return {
+      ...item,
+      commonNameEs: pickSpanishVernacularName(names),
+      commonNameOriginal: pickEnglishVernacularName(names),
+    };
+  });
 }

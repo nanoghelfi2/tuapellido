@@ -15,7 +15,7 @@ export interface BentoCardProps extends Omit<HTMLAttributes<HTMLElement>, "title
 const variantClasses: Record<BentoCardVariant, string> = {
   default: "bg-surface",
   space: "bg-space-card",
-  audio: "bg-audio",
+  audio: "bg-audio-card",
 };
 
 export function BentoCard({
@@ -33,7 +33,7 @@ export function BentoCard({
   return (
     <section
       className={cn(
-        "relative overflow-hidden rounded-3xl border border-border-subtle p-5 sm:p-6",
+        "relative w-full overflow-hidden rounded-3xl border border-border-subtle p-5 sm:p-6",
         variantClasses[variant],
         fullWidth && "lg:col-span-2",
         className

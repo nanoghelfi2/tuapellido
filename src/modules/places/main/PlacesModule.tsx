@@ -27,9 +27,7 @@ export interface PlacesModuleProps {
 }
 
 export function PlacesModule({ places, countriesCount }: PlacesModuleProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(
-    places[0]?.id ?? null
-  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   if (places.length === 0) {
     return null;
@@ -72,7 +70,7 @@ export function PlacesModule({ places, countriesCount }: PlacesModuleProps) {
                       : "hover:border-border-subtle/90"
                   }
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setSelectedId(place.id)}
@@ -82,15 +80,23 @@ export function PlacesModule({ places, countriesCount }: PlacesModuleProps) {
                         <MapPin className="h-3.5 w-3.5 shrink-0 text-coral" />
                         <span className="truncate">{place.name}</span>
                       </p>
-                      <p className="mt-0.5 text-xs text-text-secondary">
+                      <p
+                        title={place.category}
+                        className="mt-0.5 truncate text-xs text-text-secondary"
+                      >
                         {place.category}
                       </p>
-                      <p className="meta-text mt-0.5">{place.location}</p>
+                      <p
+                        title={place.location}
+                        className="meta-text mt-0.5 truncate"
+                      >
+                        {place.location}
+                      </p>
                     </button>
 
                     <ExternalLink
                       href={place.streetViewUrl}
-                      className="shrink-0 text-xs"
+                      className="shrink-0 whitespace-nowrap text-xs"
                     >
                       Street View
                     </ExternalLink>

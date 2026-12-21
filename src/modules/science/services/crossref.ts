@@ -60,9 +60,15 @@ export async function searchCrossrefPapers(
     const year = work.published?.["date-parts"]?.[0]?.[0] ?? "s/f";
     const journal = work["container-title"]?.[0] || "Publicación académica";
 
+    const originalTitle = (work.title?.[0] || "Sin título")
+      .replace(/\s+/g, " ")
+      .trim();
+
     return {
       doi: work.DOI,
-      title: (work.title?.[0] || "Sin título").replace(/\s+/g, " ").trim(),
+      // El orquestador reemplaza `title` por la traducción cuando corresponde (D-034).
+      title: originalTitle,
+      titleOriginal: originalTitle,
       author: authorName || surname.displayName,
       year,
       journal,

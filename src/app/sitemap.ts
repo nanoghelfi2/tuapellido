@@ -1,10 +1,15 @@
-import { desc, gt } from "drizzle-orm";
+import { and, desc, gt } from "drizzle-orm";
 import type { MetadataRoute } from "next";
 import { dossiers, getDb } from "@/lib/db";
+import {
+  buildCanonicalUrl,
+  getSiteUrl,
+  isIndexableDossier,
+} from "@/lib/rules/seo";
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://tuapellido.fun"
-).replace(/\/+$/, "");
+export const revalidate = 3600;
+
+const SITE_URL = getSiteUrl();
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
@@ -14,24 +19,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 1,
     },
+    {
+      url: `${SITE_URL}/apellidos`,
+      lastModified: new Date(),
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
   ];
 
   try {
     const db = getDb();
+    const now = new Date();
     const rows = await db
       .select({
         slug: dossiers.slug,
+        payload: dossiers.payload,
+        highlights: dossiers.highlights,
+        updatedAt: dossiers.updatedAt,
         createdAt: dossiers.createdAt,
       })
       .from(dossiers)
-      .where(gt(dossiers.totalHits, 0))
-      .orderBy(desc(dossiers.views))
+      .where(and(gt(dossiers.totalHits, 0), gt(dossiers.expiresAt, now)))
+      .orderBy(desc(dossiers.updatedAt))
       .limit(10000);
 
+    const seen = new Set<string>();
     for (const row of rows) {
+      if (seen.has(row.slug)) continue;
+      if (!isIndexableDossier(row.payload, row.highlights)) continue;
+      seen.add(row.slug);
+
       entries.push({
-        url: `${SITE_URL}/${row.slug}`,
-        lastModified: row.createdAt,
+        url: buildCanonicalUrl(row.slug, SITE_URL),
+        lastModified: row.updatedAt ?? row.createdAt,
         changeFrequency: "monthly",
         priority: 0.7,
       });

@@ -20,8 +20,8 @@ npm install
 Si se reinstala desde cero, las dependencias que se agregaron manualmente son:
 
 ```powershell
-npm install drizzle-orm @neondatabase/serverless leaflet lucide-react @vercel/analytics
-npm install -D drizzle-kit @types/leaflet vitest @types/node@^22 @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom @vitejs/plugin-react eslint@^9
+npm install drizzle-orm @neondatabase/serverless maplibre-gl lucide-react @vercel/analytics
+npm install -D drizzle-kit vitest @types/node@^22 @testing-library/react @testing-library/jest-dom @testing-library/user-event jsdom @vitejs/plugin-react eslint@^9
 ```
 
 ## 3. Variables de entorno
@@ -37,8 +37,10 @@ Archivo: `.env.local` en la raíz. Está ignorado por git (`.env*` en `.gitignor
 | `OPENAI_API_KEY` | Presente | Moderación (`omni-moderation-latest`). |
 | `NEXT_PUBLIC_SITE_URL` | Presente | URL pública (`https://tuapellido.fun`). |
 | `CROSSREF_MAILTO` | Presente | Email de contacto para Crossref (polite pool). |
+| `EUROPEANA_API_KEY` | Opcional | Complemento de Arte (Europeana, D-035). Key gratuita de la API de Europeana (wskey). Sin key, el proveedor se omite sin error. |
+| `SMITHSONIAN_API_KEY` | Opcional | Complemento de Arte (Smithsonian Open Access, D-035). Key gratuita de api.data.gov. Sin key, el proveedor se omite sin error. |
 
-Las claves de traducción son opcionales: si falta una, el sistema salta a la siguiente sin error.
+Las claves de traducción son opcionales: si falta una, el sistema salta a la siguiente sin error. Las claves de Europeana y Smithsonian también son opcionales: sin ellas, el slot de Arte usa solo Art Institute of Chicago.
 
 Dónde conseguirlas: Gemini (`aistudio.google.com/app/apikey`), Groq (`console.groq.com/keys`), OpenRouter (`openrouter.ai/settings/keys`), OpenAI (`platform.openai.com/api-keys`).
 
@@ -55,6 +57,7 @@ Dónde conseguirlas: Gemini (`aistudio.google.com/app/apikey`), Groq (`console.g
 | `npm run db:push` | Sincroniza `src/lib/db/schema.ts` contra Neon (`drizzle-kit push`). |
 | `npm run db:generate` | Genera migraciones SQL con Drizzle Kit. |
 | `npm run db:studio` | Abre Drizzle Studio sobre la base de datos. |
+| `npm run db:clear -- <apellido>` | Elimina de Neon el expediente cacheado de uno o más apellidos (normaliza el slug automáticamente). |
 
 ## 5. Verificación rápida
 
@@ -106,7 +109,8 @@ Archivo: `next.config.ts`.
 
 - **Hosting:** Vercel Hobby conectado a `origin/main` (deploy automático en cada push).
 - **Variables de entorno en Vercel:** replicar las 7 variables de la sección 3 en *Settings → Environment Variables* (Production).
-- **Base de datos:** correr `npm run db:push` contra la instancia de Neon configurada en `DATABASE_URL`.
+- **Base de datos:** correr `npm run db:push` contra la instancia de Neon configurada en `DATABASE_URL`. Antes del deploy que incluye `updated_at` (D-030) y `RULES_VERSION = 4` (D-031) este paso es obligatorio: sin la columna, el sitemap, `/apellidos` y "Recientemente indexados" fallan en silencio. Verificación: `SELECT column_name FROM information_schema.columns WHERE table_name = 'dossiers';` debe incluir `updated_at`.
+- **Verificación de Google Search Console:** pendiente. Cuando se tenga el código, agregarlo como `verification.google` en `src/app/layout.tsx` (D-032 y plan de cierre SEO).
 - **Dominio y SSL:** dominio `tuapellido.fun` en Hostinger apuntado a Vercel (registro `A` / `CNAME` según panel de Vercel) con SSL automático activo.
 - **Web Analytics:** componente `<Analytics />` de `@vercel/analytics/next` montado en `src/app/layout.tsx`; habilitar en el panel de Vercel (*Analytics → Enable*).
 
@@ -117,3 +121,4 @@ Archivo: `next.config.ts`.
 - **Fase 3 completada:** Home (`/`), `loading.tsx`, `/[slug]/page.tsx` con ISR 24h, los 9 módulos visuales del expediente (`places` con Leaflet CARTO Dark Matter + Esri, `asteroid` con SVG orbital NASA, `music` con `/api/preview/[id]`, `people` con enlace a Wikipedia, `science`, `species`, `art`, `books`, `tv`) y tests de frontend (`*.test.tsx`).
 - **Fase 4 completada:** `/api/card/[slug]` (`next/og` para `og` 1200×630 y `story` 1080×1920 con zona segura de 250px), `ShareBar` (WhatsApp Wordle + Web Share API / descarga PNG + copiar link), `generateMetadata`, `sitemap.ts` y `robots.ts`.
 - **Fase 5 completada:** `@vercel/analytics`, ESLint v9, deploy en Vercel con dominio `tuapellido.fun` + SSL y smoke checks en producción.
+- **SEO Fase 1 completada (D-029 a D-032):** normalización de `ñ` con redirect 308 canónico, `isIndexableDossier` aplicado en metadata y sitemap, JSON-LD (`WebSite`, `Organization`, `BreadcrumbList`, `CollectionPage`), página `/apellidos` con footer global, imagen OG de la home y `robots.ts`/`X-Robots-Tag` endurecidos. Queda pendiente la verificación de Search Console.

@@ -43,6 +43,18 @@
     rgba(99, 102, 241, 0.08) 40%,
     var(--bg-space) 80%
   );
+  --gradient-audio-card:
+    radial-gradient(
+    circle at 88% 12%,
+    rgba(52, 211, 153, 0.22),
+    rgba(16, 185, 129, 0.08) 42%,
+    var(--bg-audio) 78%
+  ),
+  radial-gradient(
+    ellipse 60% 50% at 0% 100%,
+    rgba(20, 184, 166, 0.14),
+    transparent 70%
+  );
   --gradient-story-btn: linear-gradient(
     90deg,
     #6366f1 0%,

@@ -63,6 +63,10 @@ OPENROUTER_API_KEY=""
 # Moderación anti-trolls (OpenAI omni-moderation-latest - 100% gratis)
 OPENAI_API_KEY=""
 
+# Complementos de Arte (opcionales; sin key se omiten sin error, D-035)
+EUROPEANA_API_KEY=""
+SMITHSONIAN_API_KEY=""
+
 # Identidad y buenas prácticas de APIs
 NEXT_PUBLIC_SITE_URL="https://tuapellido.fun"
 CROSSREF_MAILTO="contacto@tuapellido.fun"
@@ -85,7 +89,9 @@ src/
 │   ├── api/
 │   │   ├── card/[slug]/route.tsx   # Satori: ?format=og (1200x630) y ?format=story (1080x1920)
 │   │   └── preview/[id]/route.ts   # Proxy liviano que pide el MP3 fresco a Deezer al tocar Play
-│   ├── sitemap.ts                  # Sitemap dinámico desde Neon (solo total_hits > 0)
+│   ├── apellidos/page.tsx          # Índice público de expedientes indexables (footer global)
+│   ├── opengraph-image.tsx         # Imagen OG 1200x630 de la home (next/og)
+│   ├── sitemap.ts                  # Sitemap dinámico desde Neon: solo expedientes indexables (isIndexableDossier) + home y /apellidos
 │   └── robots.ts                   # Reglas estándar apuntando a sitemap.xml
 ├── components/                     # UI general reutilizable (botones, inputs, contenedores Bento, íconos)
 ├── hooks/                          # Hooks compartidos del frontend
@@ -327,11 +333,20 @@ Toda lógica de normalización, matching, filtros anti-ruido y excepciones vive 
 * **Crossref:** ordenar por `is-referenced-by-count` desc, enviar `mailto`, destacar revistas top (*Nature*, *Science*, *PNAS*, *The Lancet*, *Cell*, *NEJM*).
 * **Open Library y Deezer:** regla de diversidad de **máximo 2 ítems por autor/artista** en la primera pasada. Nunca cachear la URL temporal del MP3 de Deezer (solo `trackId`, refrescando vía `/api/preview/[id]` al tocar Play).
 
+### Conectores complementarios y sumatoria acotada (D-034 a D-038)
+* **Arte:** AIC (IIIF) es la fuente primaria. Si devuelve menos de **3 obras** (`ART_FALLBACK_THRESHOLD`), se consultan **Europeana** y **Smithsonian Open Access** en la misma request, con timeout de 4 s y solo imágenes CC0 o dominio público. Resultado deduplicado y limitado a **6 ítems**.
+* **Libros:** **Open Library** e **Internet Archive** en paralelo (`Promise.allSettled`), con timeout de 4 s para Internet Archive. Deduplicado y limitado a **6 ítems**.
+* **Música:** **iTunes Search API** complementa a **Deezer** solo si Deezer aporta menos de **3 pistas**. Las pistas de iTunes muestran enlace a tienda y no tienen vista previa. No se persiste ninguna URL de audio.
+* **Especies (GBIF):** nombre común en español (`vernacularNames`, `language=spa`). Si solo hay nombre en inglés, se traduce con la cascada. El origen del match se rotula con la variante latina que matcheó (`matchedVariant`).
+* **Ciencia (Crossref):** título traducido al español con el original en `titleOriginal`.
+* **Origen y modo:** cada ítem lleva `origin`. Cada slot calcula `mode` (`primary` | `fallback` | `merged`) y `sources`. `fallback` solo aparece cuando la fuente primaria no aporta nada; `merged` mantiene el estado `exact`.
+* **Umbral de APIs caídas:** solo cuentan las 9 fuentes primarias. Los complementos fallidos no bloquean la persistencia.
+
 ---
 
 ## 5. Traducción, Moderación y Estados Borde (Edge Cases)
 
-### Cascada gratuita de traducción (solo descripciones de Wikidata en inglés)
+### Cascada gratuita de traducción (descripciones de Wikidata, títulos de papers y nombres comunes de GBIF en inglés)
 1. **Gemini (`gemini-2.5-flash`)** con `thinkingBudget: 0` (tier gratuito sin tarjeta).
 2. **Groq** (fallback rápido, tier gratuito sin tarjeta).
 3. **OpenRouter (`openrouter/free`)** (emergencia).
@@ -356,7 +371,7 @@ Toda lógica de normalización, matching, filtros anti-ruido y excepciones vive 
 * **Tema oscuro único:** El producto opera exclusivamente en modo oscuro, sin modo claro, sin toggles de tema ni variantes basadas en `prefers-color-scheme`.
 * **Paleta de alto contraste:**
   * Canvas: `#0B0C0F` · Tarjetas: `#15171C` · Bordes sutiles: `#27272A`.
-  * Tarjetas estrella: **Espacio / NASA** en `#070B18` y **Reproductor de Música** en `#0B1914`.
+  * Tarjetas estrella: **Espacio / NASA** en `#070B18` y **Reproductor de Música** en `#0B1914` con gradiente esmeralda/teal sutil (ver D-028).
   * Textos: wordmark en `#FFFFFF` con `.fun` en `#818CF8` / `#A5B4FC`, títulos en `#FFFFFF`, descripciones y metadatos secundarios en `#E2E8F0` / `#CBD5E1` (evitar grises apagados).
 * **Tipografía (`next/font`):** Sans-serif geométrica moderna en toda la app (`Plus Jakarta Sans`, sin serifa en el layout principal) y `JetBrains Mono` para datos técnicos (parámetros orbitales, coordenadas, citas).
 * **Navbar:** Limpio y minimalista, sin logo fijo por ahora (solo wordmark `tuapellido.fun` + buscador).
@@ -368,10 +383,10 @@ Toda lógica de normalización, matching, filtros anti-ruido y excepciones vive 
 1. **Lugares en el mundo** *(2 col)* — Mapa CARTO Dark Matter + lista lateral de lugares con rubro y enlace a Street View.
 2. **Espacio y Asteroides** *(2 col, `#070B18`)* — `AsteroidOrbitSvg` animado + chips orbitales (semieje, excentricidad, período, diámetro) + comparación de tamaño.
 3. **Personas y Famosos** *(1–2 col)* — Grilla de personas destacadas con foto Wikimedia (o monograma), rol/descripción traducida y enlace externo.
-4. **Música** *(1 col, `#0B1914`)* — Reproductor con lista de hasta 5 temas, Play/Pause (`/api/preview/[id]`) y barra de progreso de 30s.
+4. **Música** *(1 col, `#0B1914` + gradiente esmeralda/teal, D-028)* — Reproductor con lista de hasta 5 temas, Play/Pause (`/api/preview/[id]`) y barra de progreso de 30s. Las pistas de iTunes (complemento, D-037) muestran enlace a tienda en lugar de reproductor.
 5. **Ciencia y Papers** *(1 col)* — Encabezado de impacto (citas totales + revistas top) + lista de papers con conteo de citas y DOI.
 6. **Biología y Especies** *(1 col, tinte botánico)* — Nombre científico en cursiva y taxonomía.
-7. **Museo y Arte** *(1–2 col)* — Galería de arte con marco neutro en HD y modal de ampliación.
+7. **Museo y Arte** *(1–2 col)* — Galería de arte con marco neutro en HD y modal de ampliación. Cada obra muestra su origen (AIC, o Europeana y Smithsonian como complemento, D-035).
 8. **Libros** *(1 col)* — Estante de libros con tapas reales (o tapa tipográfica de respaldo) y cantidad de ediciones.
 9. **TV y Series** *(1 col)* — Pósters de series y fotos de actores/equipo.
 * **Cierre:** Caja punteada de **Misiones pendientes** (módulos en 0) → **Bloque viral** con vista previa de la tarjeta `9:16` y 3 botones (WhatsApp estilo Wordle, Stories con Web Share API / descarga PNG, Copiar link) → **Buscador repetido al pie**.

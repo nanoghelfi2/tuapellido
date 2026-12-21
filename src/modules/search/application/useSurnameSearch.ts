@@ -45,7 +45,7 @@ export function useSurnameSearch({
       if (onNavigate) {
         onNavigate(parsed.slug);
       } else {
-        router.push(`/${parsed.slug}`);
+        router.push(`/${encodeURIComponent(parsed.slug)}`);
       }
       return true;
     },

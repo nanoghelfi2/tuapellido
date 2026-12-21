@@ -45,5 +45,6 @@ export async function searchArtInstitute(
         ? `https://www.artic.edu/iiif/2/${work.image_id}/full/843,/0/default.jpg`
         : null,
       url: `https://www.artic.edu/artworks/${work.id}`,
+      origin: "aic" as const,
     }));
 }

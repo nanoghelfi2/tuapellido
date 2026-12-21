@@ -9,7 +9,7 @@ export interface TranslationBatchResult {
 }
 
 const SYSTEM_PROMPT =
-  "Traducí al español neutro y conciso los valores del siguiente objeto JSON (descripciones cortas de Wikidata). Mantené exactamente las mismas claves y devolvé ÚNICAMENTE un objeto JSON válido, sin explicaciones ni markdown.";
+  "Traducí al español neutro y conciso los valores del siguiente objeto JSON (descripciones cortas, títulos científicos o nombres comunes de especies). No traduzcas nombres propios de personas ni de lugares. Mantené exactamente las mismas claves y devolvé ÚNICAMENTE un objeto JSON válido, sin explicaciones ni markdown.";
 
 function parseJsonObject(raw: string): Record<string, string> | null {
   const cleaned = raw
@@ -40,7 +40,7 @@ async function translateWithGemini(
   items: Record<string, string>,
   apiKey: string
 ): Promise<Record<string, string> | null> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url, {
     method: "POST",
     signal: AbortSignal.timeout(SERVICE_TIMEOUT_MS),
@@ -54,7 +54,6 @@ async function translateWithGemini(
       ],
       generationConfig: {
         responseMimeType: "application/json",
-        thinkingConfig: { thinkingBudget: 0 },
       },
     }),
   });
@@ -108,11 +107,13 @@ async function translateWithOpenAiCompatible(
 }
 
 /**
- * Traduce en un único batch JSON solo las descripciones de Wikidata que faltan
- * en español, siguiendo la cascada: Gemini -> Groq -> OpenRouter -> none.
+ * Traduce en un único batch JSON los textos pendientes, siguiendo la cascada:
+ * Gemini -> Groq -> OpenRouter -> none. Las claves van namespaced según el origen
+ * (`wd:` Wikidata, `cr:` títulos de Crossref, `gbif:` nombres comunes; D-034).
  * Si falta una API key en el entorno, salta ese proveedor sin lanzar error.
+ * Si todos fallan, devuelve `translations: {}` y el orquestador usa el texto original.
  */
-export async function translateDescriptionsBatch(
+export async function translateFieldsBatch(
   items: Record<string, string>
 ): Promise<TranslationBatchResult> {
   if (Object.keys(items).length === 0) {
@@ -137,7 +138,7 @@ export async function translateDescriptionsBatch(
       const translations = await translateWithOpenAiCompatible(
         "https://api.groq.com/openai/v1/chat/completions",
         groqKey,
-        "llama-3.1-8b-instant",
+        "openai/gpt-oss-20b",
         items
       );
       if (translations) {

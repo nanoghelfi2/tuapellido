@@ -70,7 +70,11 @@ export function useDeezerPlayer(tracks: MusicTrack[]) {
       setError(null);
 
       try {
-        const res = await fetch(`/api/preview/${track.trackId}`);
+        const previewEndpoint =
+          track.origin === "itunes" && track.itunesTrackId
+            ? `/api/preview/itunes/${track.itunesTrackId}`
+            : `/api/preview/${track.trackId}`;
+        const res = await fetch(previewEndpoint);
         if (!res.ok) {
           throw new Error("No se pudo obtener el audio.");
         }

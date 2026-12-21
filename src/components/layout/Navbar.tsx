@@ -17,7 +17,7 @@ export function Navbar({
   return (
     <header
       className={cn(
-        "w-full border-b border-border-subtle bg-canvas/85 backdrop-blur-md",
+        "w-full border-b border-border-subtle bg-surface/95 backdrop-blur-md",
         sticky && "sticky top-0 z-40",
         className
       )}

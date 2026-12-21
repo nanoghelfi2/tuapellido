@@ -48,12 +48,33 @@ export interface NasaAsteroid {
   jplUrl: string;
 }
 
+/**
+ * Fuente real de cada ítem. Permite rotular el origen en la UI y en las Stories
+ * y calcular el `mode` de cada slot (D-038).
+ */
+export type SourceOrigin =
+  | "aic"
+  | "europeana"
+  | "smithsonian"
+  | "openlibrary"
+  | "internet-archive"
+  | "deezer"
+  | "itunes"
+  | "gbif"
+  | "crossref";
+
 export interface GbifSpecies {
   key: number;
   scientificName: string;
   kingdomLabel: string;
   taxonomy: string;
   url: string;
+  /** Variante latina que matcheó (ej. "borgesii"). Rotula el origen del match. */
+  matchedVariant: string | null;
+  /** Nombre común original en inglés (GBIF), si existe. */
+  commonNameOriginal: string | null;
+  /** Nombre común en español: nativo de GBIF (spa) o traducido. */
+  commonNameEs: string | null;
 }
 
 export interface ArtWork {
@@ -64,11 +85,15 @@ export interface ArtWork {
   type: string;
   imageUrl: string | null;
   url: string;
+  origin: SourceOrigin;
 }
 
 export interface SciencePaper {
   doi: string;
+  /** Título en español (traducido cuando corresponde). */
   title: string;
+  /** Título original tal como lo publicó Crossref (D-034). */
+  titleOriginal: string;
   author: string;
   year: string | number;
   journal: string;
@@ -98,6 +123,7 @@ export interface BookItem {
   year: string | number;
   editions: number;
   coverUrl: string | null;
+  origin: SourceOrigin;
 }
 
 export interface MusicTrack {
@@ -106,7 +132,16 @@ export interface MusicTrack {
   artist: string;
   album: string;
   coverUrl: string | null;
+  /**
+   * Indica si la pista ofrece vista previa bajo demanda (Deezer vía `/api/preview/[id]`
+   * o iTunes vía `/api/preview/itunes/[id]`, D-040). Nunca se persiste la URL del audio.
+   */
   hasPreview: boolean;
+  origin: SourceOrigin;
+  /** Enlace a tienda (iTunes `trackViewUrl`). Null en Deezer. */
+  storeUrl: string | null;
+  /** ID numérico original de iTunes para pedir el preview fresco bajo demanda (D-040). */
+  itunesTrackId?: number | null;
 }
 
 export type ModuleKey =
@@ -119,6 +154,38 @@ export type ModuleKey =
   | "art"
   | "books"
   | "tv";
+
+export type SlotState = "exact" | "fallback" | "empty";
+
+/**
+ * - primary: todos los ítems vienen de la fuente primaria del módulo.
+ * - merged: primaria más complemento (todos los ítems matchean el apellido).
+ * - fallback: la primaria no aportó nada y el dato viene de un complemento etiquetado.
+ */
+export type SlotMode = "primary" | "fallback" | "merged";
+
+export interface SlotStatus<T> {
+  data: T | null;
+  status: SlotState;
+  mode: SlotMode;
+  /** Etiquetas de las fuentes que aportaron datos al slot. */
+  sources: string[];
+  source: string;
+  label: string;
+  note?: string;
+}
+
+export interface DossierSlots {
+  places: SlotStatus<WorldPlace[]>;
+  asteroid: SlotStatus<NasaAsteroid>;
+  people: SlotStatus<WikidataEntity[]>;
+  music: SlotStatus<MusicTrack[]>;
+  science: SlotStatus<DossierPayload["science"]>;
+  species: SlotStatus<GbifSpecies[]>;
+  art: SlotStatus<ArtWork[]>;
+  books: SlotStatus<BookItem[]>;
+  tv: SlotStatus<DossierPayload["tv"]>;
+}
 
 export interface DossierPayload {
   people: WikidataEntity[];
@@ -141,6 +208,7 @@ export interface DossierPayload {
   };
   books: BookItem[];
   music: MusicTrack[];
+  slots?: DossierSlots;
   meta: {
     generatedAt: string;
     rulesVersion: number;

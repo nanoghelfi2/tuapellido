@@ -1,6 +1,8 @@
 "use client";
 
+import { SourceTag } from "@/components";
 import { Pause, Play } from "@/components/icons";
+import { SOURCE_LABELS } from "@/lib/rules/config";
 import { useDeezerPlayer } from "@/modules/music/application/useDeezerPlayer";
 import type { MusicTrack } from "@/types/dossier";
 
@@ -46,7 +48,7 @@ export function DeezerPlayer({ tracks }: DeezerPlayerProps) {
             {activeTrack.title}
           </p>
           <p className="truncate text-xs text-text-secondary">
-            {activeTrack.artist} · {activeTrack.album}
+            {activeTrack.artist}
           </p>
 
           <div
@@ -64,23 +66,35 @@ export function DeezerPlayer({ tracks }: DeezerPlayerProps) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => toggleTrack(activeTrack)}
-          disabled={!activeTrack.hasPreview || isLoading}
-          aria-label={
-            isPlaying
-              ? `Pausar ${activeTrack.title}`
-              : `Reproducir ${activeTrack.title}`
-          }
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-canvas transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isPlaying ? (
-            <Pause className="h-5 w-5" />
-          ) : (
-            <Play className="h-5 w-5 translate-x-0.5" />
-          )}
-        </button>
+        {!activeTrack.hasPreview && activeTrack.storeUrl ? (
+          <a
+            href={activeTrack.storeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Ver ${activeTrack.title} en la tienda`}
+            className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-emerald-500 px-4 text-xs font-bold text-canvas transition hover:bg-emerald-400"
+          >
+            Ver en tienda
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={() => toggleTrack(activeTrack)}
+            disabled={!activeTrack.hasPreview || isLoading}
+            aria-label={
+              isPlaying
+                ? `Pausar ${activeTrack.title}`
+                : `Reproducir ${activeTrack.title}`
+            }
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-canvas transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isPlaying ? (
+              <Pause className="h-5 w-5" />
+            ) : (
+              <Play className="h-5 w-5" />
+            )}
+          </button>
+        )}
       </div>
 
       {error ? (
@@ -95,8 +109,37 @@ export function DeezerPlayer({ tracks }: DeezerPlayerProps) {
           const isCurrent = track.trackId === activeTrackId;
           const isCurrentPlaying = isCurrent && isPlaying;
 
+          if (!track.hasPreview && track.storeUrl) {
+            return (
+              <li key={track.trackId} className="py-2 first:pt-0 last:pb-0">
+                <a
+                  href={track.storeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Ver ${track.title} en la tienda`}
+                  className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-surface-elevated/70"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-text-primary">
+                      {track.title}
+                    </span>
+                    <span className="block truncate text-xs text-text-muted">
+                      {track.artist}
+                    </span>
+                  </span>
+                  <span className="font-mono text-[11px] text-text-muted">
+                    Tienda
+                  </span>
+                </a>
+              </li>
+            );
+          }
+
           return (
-            <li key={track.trackId} className="py-2 first:pt-0 last:pb-0">
+            <li
+              key={track.trackId}
+              className="flex items-center gap-2 py-2 first:pt-0 last:pb-0"
+            >
               <button
                 type="button"
                 onClick={() => toggleTrack(track)}
@@ -106,13 +149,13 @@ export function DeezerPlayer({ tracks }: DeezerPlayerProps) {
                     ? `Pausar ${track.title}`
                     : `Reproducir ${track.title}`
                 }
-                className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-surface-elevated/70 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left transition hover:bg-surface-elevated/70 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface-elevated text-text-primary">
                   {isCurrentPlaying ? (
                     <Pause className="h-3.5 w-3.5 text-emerald-400" />
                   ) : (
-                    <Play className="h-3.5 w-3.5 translate-x-0.5" />
+                    <Play className="h-3.5 w-3.5" />
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -131,10 +174,43 @@ export function DeezerPlayer({ tracks }: DeezerPlayerProps) {
                   30s
                 </span>
               </button>
+              {track.storeUrl ? (
+                <a
+                  href={track.storeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Ver ${track.title} en la tienda`}
+                  className="shrink-0 rounded-lg px-2 py-1 font-mono text-[11px] text-emerald-300 transition hover:bg-surface-elevated/70 hover:text-emerald-200"
+                >
+                  Tienda ↗
+                </a>
+              ) : null}
             </li>
           );
         })}
       </ul>
+
+      {/* Micro-ficha sobria de la pista activa */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-emerald-500/15 pt-3 text-xs text-text-muted">
+        <p className="min-w-0 flex-1 truncate">
+          <span className="text-text-secondary">Álbum:</span>{" "}
+          {activeTrack.album}
+        </p>
+        <div className="flex shrink-0 items-center gap-2.5">
+          <SourceTag label={SOURCE_LABELS[activeTrack.origin]} />
+          {activeTrack.hasPreview && activeTrack.storeUrl ? (
+            <a
+              href={activeTrack.storeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Ver ${activeTrack.title} en la tienda`}
+              className="font-medium text-emerald-300 underline-offset-2 transition hover:text-emerald-200 hover:underline"
+            >
+              Ver en tienda ↗
+            </a>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

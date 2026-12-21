@@ -4,9 +4,10 @@ import type { DossierPayload } from "@/types/dossier";
 
 export interface TvModuleProps {
   tv: DossierPayload["tv"];
+  fullWidth?: boolean;
 }
 
-export function TvModule({ tv }: TvModuleProps) {
+export function TvModule({ tv, fullWidth = false }: TvModuleProps) {
   const total = tv.shows.length + tv.people.length;
   if (total === 0) {
     return null;
@@ -14,6 +15,7 @@ export function TvModule({ tv }: TvModuleProps) {
 
   return (
     <BentoCard
+      fullWidth={fullWidth}
       title="TV y Series"
       badge={
         <Badge variant="neutral">
@@ -24,7 +26,13 @@ export function TvModule({ tv }: TvModuleProps) {
     >
       <div className="flex flex-col gap-4">
         {tv.shows.length > 0 ? (
-          <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0">
+          <div
+            className={`-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:pb-0 ${
+              tv.shows.length === 1
+                ? "sm:grid-cols-1"
+                : "sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2"
+            }`}
+          >
             {tv.shows.map((show) => (
               <SubCard
                 key={`${show.name}-${show.year}`}
