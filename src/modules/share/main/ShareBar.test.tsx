@@ -75,7 +75,9 @@ describe("ShareBar", () => {
     );
 
     const waLink = screen.getByRole("link", { name: /whatsapp/i });
-    expect(waLink.getAttribute("href")).toContain("https://wa.me/?text=");
+    expect(waLink.getAttribute("href")).toContain(
+      "https://api.whatsapp.com/send?text="
+    );
     expect(waLink.getAttribute("href")).toContain("ghelfi");
 
     const copyButton = screen.getByRole("button", { name: /copiar link/i });

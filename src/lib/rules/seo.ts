@@ -330,21 +330,15 @@ export function buildDossierMetadata(
   );
   const canonical = buildCanonicalUrl(slug, siteUrl);
 
-  if (!isIndexableDossier(payload, highlights)) {
-    return {
-      title,
-      description,
-      alternates: { canonical },
-      robots: { index: false, follow: true },
-    };
-  }
-
-  const ogImage = `/api/card/${encodeURIComponent(slug)}?format=og`;
+  const cleanSiteUrl = siteUrl.replace(/\/+$/, "");
+  const ogImage = `${cleanSiteUrl}/api/card/${encodeURIComponent(slug)}?format=og`;
+  const indexable = isIndexableDossier(payload, highlights);
 
   return {
     title,
     description,
     alternates: { canonical },
+    ...(indexable ? {} : { robots: { index: false, follow: true } }),
     openGraph: {
       title: `${title} | ${SITE_NAME}`,
       description,
@@ -356,6 +350,8 @@ export function buildDossierMetadata(
       images: [
         {
           url: ogImage,
+          secureUrl: ogImage,
+          type: "image/png",
           width: 1200,
           height: 630,
           alt: `Expediente del apellido ${displayName} en ${SITE_NAME}`,

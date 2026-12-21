@@ -18,10 +18,6 @@ export function buildWhatsAppSummary({
 
   const lines: string[] = [`Expediente ${displayName} — tuapellido.fun`];
 
-  if (highlights.headlineFact) {
-    lines.push(highlights.headlineFact);
-  }
-
   const grid: string[] = [];
   if (highlights.placesCount > 0) {
     grid.push(`🌍 Lugares: ${highlights.placesCount}`);

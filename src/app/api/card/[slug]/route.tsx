@@ -118,7 +118,7 @@ export async function GET(
       ? `${highlights.totalHits} hallazgos globales en 9 fuentes abiertas.`
       : "Territorio virgen en las 9 bases globales.");
 
-  return new ImageResponse(
+  const ogImageResponse = new ImageResponse(
     (
       <div
         style={{
@@ -226,10 +226,16 @@ export async function GET(
     {
       width: 1200,
       height: 630,
-      headers: {
-        "Cache-Control": CACHE_CONTROL,
-        "X-Robots-Tag": "noindex, noimageindex",
-      },
     }
   );
+
+  const ogBuffer = await ogImageResponse.arrayBuffer();
+  return new Response(ogBuffer, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/png",
+      "Content-Length": String(ogBuffer.byteLength),
+      "Cache-Control": CACHE_CONTROL,
+    },
+  });
 }

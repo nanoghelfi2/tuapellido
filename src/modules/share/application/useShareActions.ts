@@ -82,7 +82,7 @@ export function useShareActions({
       highlights,
       siteUrl: cleanSiteUrl,
     });
-    return `https://wa.me/?text=${encodeURIComponent(text)}`;
+    return `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
   }, [cleanSiteUrl, displayName, highlights, slug]);
 
   const handleCopyLink = useCallback(async () => {

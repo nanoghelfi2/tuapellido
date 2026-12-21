@@ -24,7 +24,7 @@ const BASE_HIGHLIGHTS: DossierHighlights = {
 };
 
 describe("buildWhatsAppSummary", () => {
-  it("incluye apellido, headlineFact, conteos y URL del expediente", () => {
+  it("incluye apellido, conteos y URL del expediente sin headlineFact", () => {
     const text = buildWhatsAppSummary({
       displayName: "Borges",
       slug: "borges",
@@ -32,11 +32,12 @@ describe("buildWhatsAppSummary", () => {
       siteUrl: "https://tuapellido.fun/",
     });
 
-    expect(text).toContain("Borges");
-    expect(text).toContain("11510 Borges");
+    expect(text).toContain("Expediente Borges — tuapellido.fun");
+    expect(text).not.toContain(BASE_HIGHLIGHTS.headlineFact);
     expect(text).toContain("Lugares: 4");
+    expect(text).toContain("Asteroide NASA: 11510 Borges");
     expect(text).toContain("Personas: 3");
-    expect(text).toContain("https://tuapellido.fun/borges");
+    expect(text).toContain("Mirá el expediente completo: https://tuapellido.fun/borges");
     expect(text).not.toContain("TV:");
   });
 });
