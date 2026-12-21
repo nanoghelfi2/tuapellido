@@ -11,7 +11,7 @@ export interface WordmarkProps {
 
 const sizeClasses: Record<NonNullable<WordmarkProps["size"]>, string> = {
   sm: "text-base",
-  md: "text-lg sm:text-xl",
+  md: "text-sm sm:text-xl",
   lg: "text-2xl sm:text-3xl",
 };
 
@@ -21,8 +21,8 @@ const logoSizeClasses: Record<
 > = {
   inline: {
     sm: "h-6 w-6",
-    md: "h-7 w-7 sm:h-8 sm:w-8",
-    lg: "h-9 w-9 sm:h-10 sm:w-10",
+    md: "h-9 w-9 sm:h-12 sm:w-12",
+    lg: "h-9 w-9 sm:h-12 sm:w-12",
   },
   stacked: {
     sm: "h-10 w-10",
@@ -38,32 +38,29 @@ export function Wordmark({
   showLogo = true,
   className,
 }: WordmarkProps) {
-  const isStacked = layout === "stacked";
-
   const content = (
     <span
       className={cn(
-        "inline-flex items-center select-none",
-        isStacked ? "flex-col gap-3" : "flex-row gap-2.5",
-        className
+        "inline-flex items-center select-none flex-col sm:flex-row ",
+        className,
       )}
     >
       {showLogo ? (
         <img
-          src="/logoPage.png"
+          src="/logoPage2.png"
           alt=""
           aria-hidden="true"
           decoding="async"
           className={cn(
             "shrink-0 rounded-lg object-contain",
-            logoSizeClasses[layout][size]
+            logoSizeClasses[layout][size],
           )}
         />
       ) : null}
       <span
         className={cn(
           "inline-flex items-baseline font-extrabold tracking-tight",
-          sizeClasses[size]
+          sizeClasses[size],
         )}
       >
         <span className="text-text-primary">tuapellido</span>

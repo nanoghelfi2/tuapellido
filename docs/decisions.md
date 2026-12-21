@@ -360,3 +360,12 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
   - Después de verificar, enviar `https://tuapellido.fun/sitemap.xml` en la sección *Sitemaps*.
 - **Motivo:** Cerrar el pendiente de SEO Fase 1 (D-030 a D-032) sin agregar dependencias ni código de runtime. Los archivos de `public/` no pasan por `src/app/[slug]`, así que no interfieren con el ISR de los expedientes.
 - **Consecuencias:** No borrar `public/googlecee1092845d3650e.html`: si se elimina, Google puede dejar de considerar verificada la propiedad en la próxima comprobación. La propiedad de tipo *Dominio* no usa este archivo; si se crea, la verificación va por registro TXT en DNS.
+
+## D-042 · Logo e isologo de prueba (logoPage2.png / isologo2.png)
+- **Fecha:** 2026-12-21
+- **Estado:** Vigente (actualiza D-023 solo en los assets usados; D-023 queda como historial)
+- **Decisión:**
+  - Wordmark renderiza public/logoPage2.png (copia de src/assets/logoPage2.png) en lugar de logoPage.png.
+  - isologo2.png (copia de src/assets/isologo2.png) reemplaza a src/app/icon.png y src/app/apple-icon.png como favicon e icono de Apple.
+- **Motivo:** Comparar una segunda propuesta de logo e isologo antes de decidir cuál queda como oficial.
+- **Consecuencias:** Los archivos originales (public/logoPage.png, src/assets/isologo.png, src/assets/logoPage.png) se mantienen para poder volver atrás. Si se confirma el nuevo logo, registrar una decisión que lo marque como definitivo y actualizar D-023.
