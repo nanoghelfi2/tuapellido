@@ -176,6 +176,26 @@ describe("sitemap", () => {
     expect(urls).toContain("https://tuapellido.fun/mu%C3%B1oz");
   });
 
+  it("excluye slugs bloqueados por la blocklist, reservados o inválidos", async () => {
+    mocks.rows = [
+      row({ slug: "borges" }),
+      row({ slug: "hitler" }),
+      row({ slug: "porno" }),
+      row({ slug: "apellidos" }),
+      row({ slug: "12345" }),
+      row({ slug: "a" }),
+    ];
+
+    const urls = (await sitemap()).map((entry) => entry.url);
+
+    expect(urls).toContain("https://tuapellido.fun/borges");
+    expect(urls).not.toContain("https://tuapellido.fun/hitler");
+    expect(urls).not.toContain("https://tuapellido.fun/porno");
+    expect(urls).not.toContain("https://tuapellido.fun/12345");
+    expect(urls).not.toContain("https://tuapellido.fun/a");
+    expect(urls.filter((u) => u === "https://tuapellido.fun/apellidos")).toHaveLength(1);
+  });
+
   it("devuelve al menos home y /apellidos si la DB falla", async () => {
     mocks.shouldThrow = true;
 

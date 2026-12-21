@@ -33,14 +33,20 @@ interface OpenAiModerationResponse {
 }
 
 /**
+ * Chequeo síncrono contra la blocklist local (útil en moderación y sitemap).
+ */
+export function isLocallyBlocked(input: string): boolean {
+  const normalized = normalizeText(input);
+  const tokens = normalized.split(/[\s'-]+/).filter(Boolean);
+  return tokens.some((token) => LOCAL_BLOCKLIST.has(token));
+}
+
+/**
  * Valida un apellido contra un filtro local rápido y luego contra OpenAI
  * `omni-moderation-latest` (timeout 2,5 s, comportamiento fail-open).
  */
 export async function moderateSurname(input: string): Promise<ModerationResult> {
-  const normalized = normalizeText(input);
-  const tokens = normalized.split(/[\s'-]+/).filter(Boolean);
-
-  if (tokens.some((token) => LOCAL_BLOCKLIST.has(token))) {
+  if (isLocallyBlocked(input)) {
     return { allowed: false, reason: "local_blocklist" };
   }
 

@@ -1,15 +1,18 @@
 import { and, desc, gt } from "drizzle-orm";
 import type { MetadataRoute } from "next";
+import { isLocallyBlocked } from "@/lib/ai/moderation";
 import { dossiers, getDb } from "@/lib/db";
 import {
   buildCanonicalUrl,
   getSiteUrl,
   isIndexableDossier,
 } from "@/lib/rules/seo";
+import { parseSurname } from "@/lib/rules/surname";
 
 export const revalidate = 3600;
 
 const SITE_URL = getSiteUrl();
+const RESERVED_SLUGS = new Set(["apellidos", "api", "sitemap.xml", "robots.txt"]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
@@ -45,7 +48,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const seen = new Set<string>();
     for (const row of rows) {
+      if (RESERVED_SLUGS.has(row.slug)) continue;
       if (seen.has(row.slug)) continue;
+      if (!parseSurname(row.slug)) continue;
+      if (isLocallyBlocked(row.slug)) continue;
       if (!isIndexableDossier(row.payload, row.highlights)) continue;
       seen.add(row.slug);
 
