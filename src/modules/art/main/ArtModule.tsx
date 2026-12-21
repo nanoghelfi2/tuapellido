@@ -13,6 +13,14 @@ export interface ArtModuleProps {
 
 export function ArtModule({ artworks, fullWidth = false }: ArtModuleProps) {
   const [selected, setSelected] = useState<ArtWork | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<number, true>>({});
+
+  const markImageFailed = (id: number) => {
+    setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
+  const hasValidImage = (work: ArtWork) =>
+    Boolean(work.imageUrl) && !failedImages[work.id];
 
   useEffect(() => {
     if (!selected) return;
@@ -52,16 +60,19 @@ export function ArtModule({ artworks, fullWidth = false }: ArtModuleProps) {
               className="group flex w-full flex-col gap-3.5 text-left sm:flex-row sm:items-center sm:gap-4"
             >
               <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-[#23262F] p-2 sm:w-44">
-                {artworks[0].imageUrl ? (
+                {hasValidImage(artworks[0]) ? (
                   <img
-                    src={artworks[0].imageUrl}
+                    src={artworks[0].imageUrl!}
                     alt={artworks[0].title}
                     loading="lazy"
                     decoding="async"
+                    onError={() => markImageFailed(artworks[0].id)}
                     className="max-h-full max-w-full rounded object-contain transition duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <span className="text-xs text-text-muted">Sin imagen</span>
+                  <span className="text-center text-xs text-text-muted">
+                    Sin vista previa
+                  </span>
                 )}
               </div>
 
@@ -102,17 +113,18 @@ export function ArtModule({ artworks, fullWidth = false }: ArtModuleProps) {
                   className="group block w-full text-left"
                 >
                   <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-[#23262F] p-2">
-                    {work.imageUrl ? (
+                    {hasValidImage(work) ? (
                       <img
-                        src={work.imageUrl}
+                        src={work.imageUrl!}
                         alt={work.title}
                         loading="lazy"
                         decoding="async"
+                        onError={() => markImageFailed(work.id)}
                         className="max-h-full max-w-full rounded object-contain transition duration-300 group-hover:scale-105"
                       />
                     ) : (
-                      <span className="text-xs text-text-muted">
-                        Sin imagen
+                      <span className="text-center text-xs text-text-muted">
+                        Sin vista previa
                       </span>
                     )}
                   </div>
@@ -165,13 +177,14 @@ export function ArtModule({ artworks, fullWidth = false }: ArtModuleProps) {
               <X className="h-4 w-4" />
             </button>
 
-            {selected.imageUrl ? (
+            {hasValidImage(selected) ? (
               <div className="mb-4 flex max-h-[60vh] items-center justify-center overflow-hidden rounded-2xl border border-border-subtle bg-[#23262F] p-3">
                 <img
-                  src={selected.imageUrl}
+                  src={selected.imageUrl!}
                   alt={selected.title}
                   loading="lazy"
                   decoding="async"
+                  onError={() => markImageFailed(selected.id)}
                   className="max-h-[56vh] w-auto object-contain"
                 />
               </div>

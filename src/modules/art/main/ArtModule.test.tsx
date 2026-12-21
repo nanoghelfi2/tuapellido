@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ArtModule } from "@/modules/art/main/ArtModule";
@@ -32,5 +32,16 @@ describe("ArtModule", () => {
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("oculta la imagen y muestra el fallback si falla la carga (onError)", () => {
+    render(<ArtModule artworks={ARTWORKS} />);
+
+    const img = screen.getByRole("img", { name: /retrato de prueba/i });
+    fireEvent.error(img);
+
+    expect(
+      screen.queryByRole("img", { name: /retrato de prueba/i })
+    ).not.toBeInTheDocument();
   });
 });

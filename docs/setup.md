@@ -58,6 +58,7 @@ Dónde conseguirlas: Gemini (`aistudio.google.com/app/apikey`), Groq (`console.g
 | `npm run db:generate` | Genera migraciones SQL con Drizzle Kit. |
 | `npm run db:studio` | Abre Drizzle Studio sobre la base de datos. |
 | `npm run db:clear -- <apellido>` | Elimina de Neon el expediente cacheado de uno o más apellidos (normaliza el slug automáticamente). |
+| `npm run db:count -- [DD/MM/YYYY]` | Cuenta y lista los nuevos apellidos creados en Neon a partir de la fecha indicada (por defecto `21/12/2026`). |
 
 ## 5. Verificación rápida
 
