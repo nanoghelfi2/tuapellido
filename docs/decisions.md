@@ -350,3 +350,13 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
   - Mantener siempre visible el enlace a la tienda (`storeUrl`, "Ver en tienda ↗" / "Tienda ↗") junto al reproductor.
 - **Motivo:** Permitir escuchar las pistas de iTunes directamente en la página sin violar la restricción de no persistir URLs temporales de audio en Neon, cumpliendo además con la redirección a la tienda de Apple/iTunes.
 - **Consecuencias:** `useDeezerPlayer` resuelve el endpoint según `origin` (`deezer` → `/api/preview/[id]`, `itunes` → `/api/preview/itunes/[id]`), manteniendo la regla de un solo audio sonando a la vez.
+
+## D-041 · Verificación de Google Search Console por archivo HTML
+- **Fecha:** 2026-12-21
+- **Estado:** Vigente
+- **Decisión:**
+  - Registrar `tuapellido.fun` en Google Search Console como propiedad de tipo **Prefijo de URL** (`https://tuapellido.fun`) y verificarla con el archivo `public/googlecee1092845d3650e.html` (método HTML de Google).
+  - El archivo se sirve en la raíz del sitio (`https://tuapellido.fun/googlecee1092845d3650e.html`) sin tocar código ni `metadata`.
+  - Después de verificar, enviar `https://tuapellido.fun/sitemap.xml` en la sección *Sitemaps*.
+- **Motivo:** Cerrar el pendiente de SEO Fase 1 (D-030 a D-032) sin agregar dependencias ni código de runtime. Los archivos de `public/` no pasan por `src/app/[slug]`, así que no interfieren con el ISR de los expedientes.
+- **Consecuencias:** No borrar `public/googlecee1092845d3650e.html`: si se elimina, Google puede dejar de considerar verificada la propiedad en la próxima comprobación. La propiedad de tipo *Dominio* no usa este archivo; si se crea, la verificación va por registro TXT en DNS.
