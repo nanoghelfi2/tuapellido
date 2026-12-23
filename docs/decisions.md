@@ -226,7 +226,7 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
 
 ## D-030 · Plan SEO Fase 1: `isIndexableDossier`, JSON-LD limpio, `updatedAt` en sitemap y Home sin humo
 - **Fecha:** 2026-12-19
-- **Estado:** Vigente
+- **Estado:** Vigente, salvo el criterio de señal mínima de `isIndexableDossier` (Reemplazada por D-043)
 - **Decisión:**
   - Implementar la regla pura `isIndexableDossier` en `src/lib/rules/seo.ts`: exige `totalHits > 0`, al menos un módulo con `status === "exact"` (descartando expedientes 100% fallback) y señal real mínima (2+ módulos `exact`, o `totalHits >= 3`, o 1 hallazgo exacto de alto valor). Aplicarla tanto en `generateMetadata` (`noindex, follow`) como en `src/app/sitemap.ts`.
   - Agregar columna `updatedAt` en `src/lib/db/schema.ts` para emitir `lastModified` real en `sitemap.ts` (con `revalidate = 3600` y deduplicación por `Set`) y `dateModified` en JSON-LD.
@@ -369,3 +369,14 @@ Registro cronológico de decisiones importantes del proyecto (formato corto tipo
   - isologo2.png (copia de src/assets/isologo2.png) reemplaza a src/app/icon.png y src/app/apple-icon.png como favicon e icono de Apple.
 - **Motivo:** Comparar una segunda propuesta de logo e isologo antes de decidir cuál queda como oficial.
 - **Consecuencias:** Los archivos originales (public/logoPage.png, src/assets/isologo.png, src/assets/logoPage.png) se mantienen para poder volver atrás. Si se confirma el nuevo logo, registrar una decisión que lo marque como definitivo y actualizar D-023.
+
+## D-043 · Elegibilidad de indexación: forma del slug, blocklist técnica y densidad mínima
+- **Fecha:** 2026-12-23
+- **Estado:** Vigente (reemplaza el criterio de señal mínima de D-030)
+- **Decisión:**
+  - `src/lib/rules/slugPolicy.ts` concentra `RESERVED_SLUGS`, la blocklist de rutas técnicas y de scanners (`NON_SURNAME_SLUGS`, comparada contra el slug completo), la blocklist local de moderación (antes en `src/lib/ai/moderation.ts`) e `isIndexableSlug`, que exige un slug canónico con forma de apellido.
+  - `isIndexableDossier` exige `totalHits > 0`, al menos 2 módulos no vacíos (`MIN_INDEXABLE_SECTIONS`) y al menos uno `exact`. Un único módulo ya no alcanza, aunque sea persona, lugar o asteroide.
+  - `isIndexableDossierEntry` (slug + densidad) se aplica en `generateMetadata`, `/apellidos`, "Recientemente indexados" y los expedientes relacionados. `isSitemapEligibleDossier` suma `totalHits` y `expiresAt` vigentes para el sitemap.
+  - `/sitemap.xml` responde con `Vary: Accept-Encoding`, configurado en `next.config.ts`.
+- **Motivo:** Bots y scanners generaron expedientes para rutas como `/auth`, `/tokenomics` o `/how-to-buy`, que terminaban publicados en el sitemap.
+- **Consecuencias:** Los expedientes no elegibles se siguen renderizando y cacheando igual, con `noindex, follow` y canonical propio. No cambia `RULES_VERSION` ni se borran filas. Apellidos reales que coincidan con la blocklist (ej. `New`, `Ca`) no se indexan. Los SQL de auditoría y purga (`scripts/sql/`) duplican las listas y deben actualizarse junto con el código.

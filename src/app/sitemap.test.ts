@@ -113,6 +113,8 @@ function row(overrides: Record<string, unknown>) {
     slug: "borges",
     payload: INDEXABLE_PAYLOAD,
     highlights: INDEXABLE_HIGHLIGHTS,
+    totalHits: 2,
+    expiresAt: new Date(Date.now() + 86_400_000),
     updatedAt: UPDATED_AT,
     createdAt: new Date("2026-12-01T00:00:00.000Z"),
     ...overrides,
@@ -194,6 +196,25 @@ describe("sitemap", () => {
     expect(urls).not.toContain("https://tuapellido.fun/12345");
     expect(urls).not.toContain("https://tuapellido.fun/a");
     expect(urls.filter((u) => u === "https://tuapellido.fun/apellidos")).toHaveLength(1);
+  });
+
+  it("excluye rutas de scanners y filas vencidas aunque tengan contenido", async () => {
+    mocks.rows = [
+      row({ slug: "munoz" }),
+      row({ slug: "muñoz" }),
+      row({ slug: "tokenomics" }),
+      row({ slug: "how-to-buy" }),
+      row({ slug: "borges", expiresAt: new Date(Date.now() - 1000) }),
+    ];
+
+    const urls = (await sitemap()).map((entry) => entry.url);
+
+    expect(urls).toEqual([
+      "https://tuapellido.fun",
+      "https://tuapellido.fun/apellidos",
+      "https://tuapellido.fun/munoz",
+      "https://tuapellido.fun/mu%C3%B1oz",
+    ]);
   });
 
   it("devuelve al menos home y /apellidos si la DB falla", async () => {

@@ -19,7 +19,7 @@ import {
   normalizeMergeKey,
   shouldRunArtFallback,
 } from "@/lib/rules/merge";
-import { isIndexableDossier } from "@/lib/rules/seo";
+import { isIndexableDossierEntry } from "@/lib/rules/seo";
 import { resolveDossierSlots } from "@/lib/rules/slots";
 import {
   buildEnieVariants,
@@ -414,7 +414,7 @@ export async function findEnieSuggestion(
 }
 
 /**
- * Devuelve expedientes recientemente indexados reales en Neon que pasan isIndexableDossier.
+ * Devuelve expedientes recientemente indexados reales en Neon que pasan isIndexableDossierEntry.
  */
 export async function getRecentlyIndexedDossiers(
   limit = 8
@@ -438,7 +438,7 @@ export async function getRecentlyIndexedDossiers(
     const seen = new Set<string>();
     for (const row of rows) {
       if (seen.has(row.slug)) continue;
-      if (!isIndexableDossier(row.payload, row.highlights)) continue;
+      if (!isIndexableDossierEntry(row)) continue;
       seen.add(row.slug);
       result.push({ slug: row.slug, displayName: row.displayName });
       if (result.length >= limit) break;
@@ -450,7 +450,7 @@ export async function getRecentlyIndexedDossiers(
 }
 
 /**
- * Devuelve todos los expedientes indexables (isIndexableDossier) ordenados por slug.
+ * Devuelve todos los expedientes indexables (isIndexableDossierEntry) ordenados por slug.
  * Usado por la página /apellidos. Límite alineado con el sitemap.
  */
 export async function getIndexableDossiers(
@@ -475,7 +475,7 @@ export async function getIndexableDossiers(
     const result: DossierLinkItem[] = [];
     for (const row of rows) {
       if (seen.has(row.slug)) continue;
-      if (!isIndexableDossier(row.payload, row.highlights)) continue;
+      if (!isIndexableDossierEntry(row)) continue;
       seen.add(row.slug);
       result.push({ slug: row.slug, displayName: row.displayName });
     }
@@ -521,7 +521,7 @@ export async function getRelatedIndexableDossiers(
 
     for (const row of rows) {
       if (seen.has(row.slug)) continue;
-      if (!isIndexableDossier(row.payload, row.highlights)) continue;
+      if (!isIndexableDossierEntry(row)) continue;
       seen.add(row.slug);
       const item = { slug: row.slug, displayName: row.displayName };
       if (row.slug.charAt(0).toLocaleLowerCase("es") === initial) {

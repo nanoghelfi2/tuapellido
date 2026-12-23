@@ -91,7 +91,7 @@ src/
 │   │   └── preview/[id]/route.ts   # Proxy liviano que pide el MP3 fresco a Deezer al tocar Play
 │   ├── apellidos/page.tsx          # Índice público de expedientes indexables (footer global)
 │   ├── opengraph-image.tsx         # Imagen OG 1200x630 de la home (next/og)
-│   ├── sitemap.ts                  # Sitemap dinámico desde Neon: solo expedientes indexables (isIndexableDossier) + home y /apellidos
+│   ├── sitemap.ts                  # Sitemap dinámico desde Neon: solo expedientes elegibles (isSitemapEligibleDossier, D-043) + home y /apellidos
 │   └── robots.ts                   # Reglas estándar apuntando a sitemap.xml
 ├── components/                     # UI general reutilizable (botones, inputs, contenedores Bento, íconos)
 ├── hooks/                          # Hooks compartidos del frontend
@@ -358,6 +358,7 @@ Toda lógica de normalización, matching, filtros anti-ruido y excepciones vive 
 | **Validación de input** | Solo letras Unicode (incluye tildes, `ñ`, `ü`), espacios, guiones `-` y apóstrofes `'`. Largo **2 a 30 caracteres**, máximo 3 palabras. | Validación inline en el buscador. Si entran directo a URL inválida (`/12345`), devolver `notFound()` (no contamina ISR ni DB). |
 | **Apellidos compuestos y tildes** | `Pérez` → `perez` · `De la Cruz` → `de-la-cruz` · `O'Connor` → `o-connor`. | `displayName` en *Title Case* respetando partículas en minúscula (`de`, `del`, `la`, `las`, `los`, `di`, `da`, `van`, `von`, `y`). |
 | **Expediente vacío (`totalHits === 0`)** | Las 9 APIs devolvieron 0 resultados. | Cachear en Neon solo **24 horas**. En `generateMetadata`: `robots: { index: false, follow: true }` y excluir de `sitemap.ts`. UI simpática (*"Territorio virgen..."*) + misiones pendientes + buscador. |
+| **No indexable (D-043)** | Slug en la blocklist técnica o sin forma de apellido, o menos de 2 módulos con datos. | Se renderiza y cachea normalmente, con `robots: { index: false, follow: true }` y canonical propio. Excluido de `sitemap.ts`, `/apellidos` y enlaces internos. |
 | **Bloqueado por Moderación** | Filtro local rápido + `omni-moderation-latest` (timeout 2,5 s; *fail-open* si OpenAI cae). | **No** llama a las 9 APIs, **no** se guarda en Neon, `robots: { index: false }`, pantalla neutral. |
 | **APIs caídas o lentas** | `Promise.allSettled` con timeout individual de **6 segundos**. | Renderiza lo que respondió. Si fallan **4 o más APIs** a la vez, se muestra pero **no** se guarda en caché de 30 días. |
 

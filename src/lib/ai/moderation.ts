@@ -1,27 +1,5 @@
 import { MODERATION_TIMEOUT_MS } from "@/lib/rules/config";
-import { normalizeText } from "@/lib/rules/surname";
-
-const LOCAL_BLOCKLIST = new Set([
-  "hitler",
-  "nazi",
-  "nazis",
-  "porno",
-  "pornografia",
-  "puta",
-  "puto",
-  "pelotudo",
-  "boludo",
-  "forro",
-  "concha",
-  "pija",
-  "verga",
-  "culo",
-  "mierda",
-  "fuck",
-  "shit",
-  "bitch",
-  "cunt",
-]);
+import { isLocallyBlocked } from "@/lib/rules/slugPolicy";
 
 export interface ModerationResult {
   allowed: boolean;
@@ -30,15 +8,6 @@ export interface ModerationResult {
 
 interface OpenAiModerationResponse {
   results?: Array<{ flagged?: boolean }>;
-}
-
-/**
- * Chequeo síncrono contra la blocklist local (útil en moderación y sitemap).
- */
-export function isLocallyBlocked(input: string): boolean {
-  const normalized = normalizeText(input);
-  const tokens = normalized.split(/[\s'-]+/).filter(Boolean);
-  return tokens.some((token) => LOCAL_BLOCKLIST.has(token));
 }
 
 /**

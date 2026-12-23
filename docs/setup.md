@@ -60,6 +60,11 @@ Dónde conseguirlas: Gemini (`aistudio.google.com/app/apikey`), Groq (`console.g
 | `npm run db:clear -- <apellido>` | Elimina de Neon el expediente cacheado de uno o más apellidos (normaliza el slug automáticamente). |
 | `npm run db:count -- [DD/MM/YYYY]` | Cuenta y lista los nuevos apellidos creados en Neon a partir de la fecha indicada (por defecto `21/12/2026`). |
 
+SQL manual para el editor de Neon (D-043), no se ejecuta desde npm:
+
+- `scripts/sql/sitemap-audit.sql`: solo lectura. Lista las filas de `dossiers` que quedan fuera del sitemap, con el motivo.
+- `scripts/sql/sitemap-purge.sql`: destructivo. Purga la blocklist técnica; termina en `ROLLBACK` hasta que se cambie por `COMMIT`.
+
 ## 5. Verificación rápida
 
 ```powershell
@@ -75,6 +80,7 @@ Archivo: `next.config.ts`.
 - `cacheComponents: false` (ver D-008). No activar: rompe `export const revalidate = 86400`.
 - `partialPrefetching` no está configurado (depende de `cacheComponents`).
 - Regla de Tailwind para CSS vía `@tailwindcss/turbopack`.
+- `headers()` define `Vary: Accept-Encoding` para `/sitemap.xml` (D-043).
 
 ## 7. Estructura del repo
 

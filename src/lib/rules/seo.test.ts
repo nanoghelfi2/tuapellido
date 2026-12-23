@@ -8,6 +8,7 @@ import {
   buildDossierSeoTitle,
   buildHomeJsonLd,
   isIndexableDossier,
+  isSitemapEligibleDossier,
 } from "@/lib/rules/seo";
 import { resolveDossierSlots } from "@/lib/rules/slots";
 import type { DossierHighlights, DossierPayload } from "@/types/dossier";
@@ -158,7 +159,7 @@ describe("isIndexableDossier", () => {
     expect(isIndexableDossier(payload, highlights)).toBe(true);
   });
 
-  it("devuelve true cuando tiene al menos un hallazgo exacto de alto valor (persona, lugar o asteroide exacto)", () => {
+  it("devuelve false con una sola sección aunque sea de alto valor (D-043)", () => {
     const payload = makePayload({
       people: [
         {
@@ -174,12 +175,12 @@ describe("isIndexableDossier", () => {
       ],
     });
     const highlights = makeHighlights({
-      totalHits: 1,
+      totalHits: 5,
       peopleCount: 1,
       topPerson: "Jorge Luis Borges",
     });
 
-    expect(isIndexableDossier(payload, highlights)).toBe(true);
+    expect(isIndexableDossier(payload, highlights)).toBe(false);
   });
 });
 
@@ -332,6 +333,40 @@ describe("buildDossierMetadata", () => {
       highlights: makeHighlights({ totalHits: 1, hasAsteroid: true }),
     });
     expect(metadata.robots).toEqual({ index: false, follow: true });
+  });
+
+  it("marca noindex y conserva el canonical propio si el slug está en la blocklist", () => {
+    const metadata = buildDossierMetadata(
+      {
+        status: "ok",
+        slug: "tokenomics",
+        displayName: "Tokenomics",
+        payload: indexablePayload(),
+        highlights: indexableHighlights(),
+      },
+      "https://tuapellido.fun"
+    );
+
+    expect(metadata.robots).toEqual({ index: false, follow: true });
+    expect(metadata.alternates?.canonical).toBe(
+      "https://tuapellido.fun/tokenomics"
+    );
+  });
+
+  it("isSitemapEligibleDossier exige totalHits > 0 y expiresAt futuro", () => {
+    const now = new Date("2026-12-23T00:00:00.000Z");
+    const row = {
+      slug: "borges",
+      payload: indexablePayload(),
+      highlights: indexableHighlights(),
+      totalHits: 2,
+      expiresAt: new Date("2026-12-24T00:00:00.000Z"),
+    };
+
+    expect(isSitemapEligibleDossier(row, now)).toBe(true);
+    expect(isSitemapEligibleDossier({ ...row, totalHits: 0 }, now)).toBe(false);
+    expect(isSitemapEligibleDossier({ ...row, expiresAt: now }, now)).toBe(false);
+    expect(isSitemapEligibleDossier({ ...row, slug: "auth" }, now)).toBe(false);
   });
 
   it("no marca noindex y expone OG/Twitter cuando el expediente es indexable", () => {

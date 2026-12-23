@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isIndexableSlug } from "@/lib/rules/slugPolicy";
 import { resolveDossierSlots } from "@/lib/rules/slots";
 import type {
   DossierHighlights,
@@ -8,6 +9,9 @@ import type {
 } from "@/types/dossier";
 
 export const SITE_NAME = "tuapellido.fun";
+
+/** Módulos no vacíos que necesita un expediente para indexarse (D-043). */
+export const MIN_INDEXABLE_SECTIONS = 2;
 
 export function getSiteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "https://tuapellido.fun").replace(
@@ -31,15 +35,12 @@ function getSlotsArray(payload: DossierPayload): Array<SlotStatus<unknown>> {
 }
 
 /**
- * Regla pura de indexabilidad (anti thin-content y anti 100% fallback).
+ * Densidad mínima del contenido (anti thin-content y anti 100% fallback, D-043).
  *
- * Un expediente es indexable únicamente si:
- * - Tiene totalHits > 0
- * - Tiene al menos un módulo con `status === "exact"` (nunca 100% fallback)
- * - Cumple señal real mínima del apellido:
- *   - al menos 2 módulos con `status === "exact"`, O
- *   - `totalHits >= 3` con al menos 1 módulo `exact`, O
- *   - al menos 1 hallazgo exacto de alto valor (asteroide exacto, lugar o persona)
+ * Exige:
+ * - totalHits > 0
+ * - al menos `MIN_INDEXABLE_SECTIONS` módulos no vacíos
+ * - al menos un módulo con `status === "exact"` (nunca 100% fallback)
  */
 export function isIndexableDossier(
   payload: DossierPayload | null | undefined,
@@ -53,29 +54,48 @@ export function isIndexableDossier(
     return false;
   }
 
-  const slots = payload.slots ?? resolveDossierSlots(payload);
-  const slotList = getSlotsArray(payload);
+  const filled = getSlotsArray(payload).filter((s) => s.status !== "empty");
+  return (
+    filled.length >= MIN_INDEXABLE_SECTIONS &&
+    filled.some((s) => s.status === "exact")
+  );
+}
 
-  const exactModulesCount = slotList.filter((s) => s.status === "exact").length;
-  if (exactModulesCount === 0) {
-    // Depende 100% de fallbacks o está vacío: nunca indexar
-    return false;
-  }
+export interface IndexableDossierEntry {
+  slug: string;
+  payload: DossierPayload | null | undefined;
+  highlights: DossierHighlights | null | undefined;
+}
 
-  if (exactModulesCount >= 2) {
-    return true;
-  }
+/**
+ * Regla compartida por la metadata de `[slug]`, `/apellidos`, los enlaces internos
+ * y el sitemap: slug con forma de apellido + densidad mínima.
+ */
+export function isIndexableDossierEntry(entry: IndexableDossierEntry): boolean {
+  return (
+    isIndexableSlug(entry.slug) &&
+    isIndexableDossier(entry.payload, entry.highlights)
+  );
+}
 
-  if (highlights.totalHits >= 3) {
-    return true;
-  }
+export interface SitemapDossierRow extends IndexableDossierEntry {
+  totalHits: number;
+  expiresAt: Date;
+}
 
-  const hasHighValueExact =
-    slots.asteroid.status === "exact" ||
-    slots.places.status === "exact" ||
-    slots.people.status === "exact";
-
-  return hasHighValueExact;
+/**
+ * Elegibilidad para el sitemap: regla compartida + fila con resultados y vigente.
+ * No afecta el render: un expediente no elegible se sigue mostrando con `noindex`.
+ */
+export function isSitemapEligibleDossier(
+  row: SitemapDossierRow,
+  now: Date = new Date()
+): boolean {
+  return (
+    row.totalHits > 0 &&
+    row.expiresAt.getTime() > now.getTime() &&
+    isIndexableDossierEntry(row)
+  );
 }
 
 /**
@@ -301,7 +321,7 @@ export type DossierMetadataSource =
 /**
  * Construye la metadata SEO de un expediente sin consultar DB ni APIs.
  * Devuelve robots.index === false para invalid, blocked y expedientes no indexables
- * (incluye totalHits === 0 y los que dependen 100% de fallbacks).
+ * (slug en blocklist, totalHits === 0, menos de 2 módulos o 100% fallbacks).
  */
 export function buildDossierMetadata(
   source: DossierMetadataSource,
@@ -332,7 +352,7 @@ export function buildDossierMetadata(
 
   const cleanSiteUrl = siteUrl.replace(/\/+$/, "");
   const ogImage = `${cleanSiteUrl}/api/card/${encodeURIComponent(slug)}?format=og`;
-  const indexable = isIndexableDossier(payload, highlights);
+  const indexable = isIndexableDossierEntry({ slug, payload, highlights });
 
   return {
     title,
